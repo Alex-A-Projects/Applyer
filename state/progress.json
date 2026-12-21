@@ -180,6 +180,114 @@
       "firstSeenAt": "2026-12-21T16:55:26.264Z",
       "lastSeenAt": "2026-12-21T16:55:26.264Z",
       "attempts": 1
+    },
+    "abcdef0123456789": {
+      "jobId": "abcdef0123456789",
+      "url": "https://www.indeed.com/viewjob?jk=abcdef0123456789",
+      "title": "Application Support Specialist IV",
+      "company": "North Dakota Information Technology Dept",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T20:48:59.730Z",
+      "lastSeenAt": "2026-12-21T20:48:59.730Z",
+      "attempts": 1
+    },
+    "dc9a5b88f1d17967": {
+      "jobId": "dc9a5b88f1d17967",
+      "url": "https://www.indeed.com/viewjob?jk=dc9a5b88f1d17967",
+      "title": "IT Support Specialist",
+      "company": "Self-Help",
+      "status": "skipped",
+      "reason": "The role is hybrid",
+      "skipCode": "hybrid-job",
+      "firstSeenAt": "2026-12-21T20:48:59.734Z",
+      "lastSeenAt": "2026-12-21T20:48:59.734Z",
+      "attempts": 1
+    },
+    "87a06c3b6a2cea34": {
+      "jobId": "87a06c3b6a2cea34",
+      "url": "https://www.indeed.com/viewjob?jk=87a06c3b6a2cea34",
+      "title": "Helpdesk Specialist - 557108",
+      "company": "Delaware Nation Industries",
+      "status": "skipped",
+      "reason": "Title \"Helpdesk Specialist - 557108\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T20:48:59.734Z",
+      "lastSeenAt": "2026-12-21T20:48:59.734Z",
+      "attempts": 1
+    },
+    "cb3b7e6b2d26a4ae": {
+      "jobId": "cb3b7e6b2d26a4ae",
+      "url": "https://www.indeed.com/viewjob?jk=cb3b7e6b2d26a4ae",
+      "title": "IT Support Tier 1",
+      "company": "Asbury",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T20:48:59.734Z",
+      "lastSeenAt": "2026-12-21T20:48:59.734Z",
+      "attempts": 1
+    },
+    "3075f3801196a1a3": {
+      "jobId": "3075f3801196a1a3",
+      "url": "https://www.indeed.com/viewjob?jk=3075f3801196a1a3",
+      "title": "Technology Specialist - Georgia Connections Academy",
+      "company": "Connections Education",
+      "status": "skipped",
+      "reason": "Title \"Technology Specialist - Georgia Connections Academy\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T20:48:59.735Z",
+      "lastSeenAt": "2026-12-21T20:48:59.735Z",
+      "attempts": 1
+    },
+    "e50f05c10ed675f6": {
+      "jobId": "e50f05c10ed675f6",
+      "url": "https://www.indeed.com/viewjob?jk=e50f05c10ed675f6",
+      "title": "Technical Support Specialist",
+      "company": "Graco",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T20:48:59.735Z",
+      "lastSeenAt": "2026-12-21T20:48:59.735Z",
+      "attempts": 1
+    },
+    "8deeb320cd449974": {
+      "jobId": "8deeb320cd449974",
+      "url": "https://www.indeed.com/viewjob?jk=8deeb320cd449974",
+      "title": "Technical Support Specialist",
+      "company": "Southeast Michigan Technology Firm - Oakland...",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T20:48:59.735Z",
+      "lastSeenAt": "2026-12-21T20:48:59.735Z",
+      "attempts": 1
+    },
+    "0332c58a9784bd86": {
+      "jobId": "0332c58a9784bd86",
+      "url": "https://www.indeed.com/viewjob?jk=0332c58a9784bd86",
+      "title": "Customer Support Specialist",
+      "company": "Edmunds GovTech",
+      "status": "skipped",
+      "reason": "Generic customer service titles are excluded",
+      "skipCode": "customer-service-title",
+      "firstSeenAt": "2026-12-21T20:48:59.735Z",
+      "lastSeenAt": "2026-12-21T20:48:59.735Z",
+      "attempts": 1
+    },
+    "e956e7ee623a143b": {
+      "jobId": "e956e7ee623a143b",
+      "url": "https://www.indeed.com/viewjob?jk=e956e7ee623a143b",
+      "title": "Senior Support Engineer",
+      "company": "HCLTech",
+      "status": "skipped",
+      "reason": "Engineer and Engineering titles are excluded",
+      "skipCode": "engineer-title",
+      "firstSeenAt": "2026-12-21T20:48:59.735Z",
+      "lastSeenAt": "2026-12-21T20:48:59.735Z",
+      "attempts": 1
     }
   },
   "seenUrls": [
@@ -197,16 +305,26 @@
     "https://www.indeed.com/viewjob?jk=3fe4ab8de4cb62cf",
     "https://www.indeed.com/viewjob?jk=c282b66d71f808b5",
     "https://www.indeed.com/viewjob?jk=f29ae326d7ab5889",
-    "https://www.indeed.com/viewjob?jk=8ed8fa6c719ab95c"
+    "https://www.indeed.com/viewjob?jk=8ed8fa6c719ab95c",
+    "https://www.indeed.com/viewjob?jk=abcdef0123456789",
+    "https://www.indeed.com/viewjob?jk=dc9a5b88f1d17967",
+    "https://www.indeed.com/viewjob?jk=87a06c3b6a2cea34",
+    "https://www.indeed.com/viewjob?jk=cb3b7e6b2d26a4ae",
+    "https://www.indeed.com/viewjob?jk=3075f3801196a1a3",
+    "https://www.indeed.com/viewjob?jk=e50f05c10ed675f6",
+    "https://www.indeed.com/viewjob?jk=8deeb320cd449974",
+    "https://www.indeed.com/viewjob?jk=0332c58a9784bd86",
+    "https://www.indeed.com/viewjob?jk=e956e7ee623a143b"
   ],
   "queue": [],
-  "consecutiveBlocks": 1,
+  "consecutiveBlocks": 0,
+  "lastRunAt": "2026-12-21T20:51:28.643Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T16:55:09.081Z",
+    "startedAt": "2026-12-21T20:48:32.055Z",
     "mode": "dry-run",
     "searched": 16,
-    "considered": 1,
-    "skipped": 15,
+    "considered": 2,
+    "skipped": 9,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
@@ -214,9 +332,9 @@
     "notes": [
       "OPENAI_API_KEY is not set; unanswered questions will be left blank",
       "Indeed refused the search for \"technical support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts",
+      "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts",
       "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts"
     ],
-    "finishedAt": "2026-12-21T16:56:46.023Z"
-  },
-  "lastRunAt": "2026-12-21T16:56:46.023Z"
+    "finishedAt": "2026-12-21T20:51:28.643Z"
+  }
 }
