@@ -288,6 +288,66 @@
       "firstSeenAt": "2026-12-21T20:48:59.735Z",
       "lastSeenAt": "2026-12-21T20:48:59.735Z",
       "attempts": 1
+    },
+    "f1e2d3c4b5a67890": {
+      "jobId": "f1e2d3c4b5a67890",
+      "url": "https://www.indeed.com/viewjob?jk=f1e2d3c4b5a67890",
+      "title": "Customer Support Specialist",
+      "company": "Edmunds GovTech",
+      "status": "skipped",
+      "reason": "Generic customer service titles are excluded",
+      "skipCode": "customer-service-title",
+      "firstSeenAt": "2026-12-21T21:02:14.092Z",
+      "lastSeenAt": "2026-12-21T21:02:14.092Z",
+      "attempts": 1
+    },
+    "7bf9ad3b68e1a1d8": {
+      "jobId": "7bf9ad3b68e1a1d8",
+      "url": "https://www.indeed.com/viewjob?jk=7bf9ad3b68e1a1d8",
+      "title": "Trade Application Support Engineer",
+      "company": "Verition Group LLC",
+      "status": "skipped",
+      "reason": "Engineer and Engineering titles are excluded",
+      "skipCode": "engineer-title",
+      "firstSeenAt": "2026-12-21T21:02:14.092Z",
+      "lastSeenAt": "2026-12-21T21:02:14.092Z",
+      "attempts": 1
+    },
+    "1cb8a4b1e33ad18a": {
+      "jobId": "1cb8a4b1e33ad18a",
+      "url": "https://www.indeed.com/viewjob?jk=1cb8a4b1e33ad18a",
+      "title": "Software Support Specialist",
+      "company": "SCM Products, Inc",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T21:02:14.092Z",
+      "lastSeenAt": "2026-12-21T21:02:14.092Z",
+      "attempts": 1
+    },
+    "d3ffbdb31ea9c3ae": {
+      "jobId": "d3ffbdb31ea9c3ae",
+      "url": "https://www.indeed.com/viewjob?jk=d3ffbdb31ea9c3ae",
+      "title": "Senior IT Support Specialist",
+      "company": "9th Way Insignia",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T21:02:14.093Z",
+      "lastSeenAt": "2026-12-21T21:02:14.093Z",
+      "attempts": 1
+    },
+    "1958d785291e8a16": {
+      "jobId": "1958d785291e8a16",
+      "url": "https://www.indeed.com/viewjob?jk=1958d785291e8a16",
+      "title": "IT Support Tier 1 (Jacksonville)",
+      "company": "Asbury",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T21:02:14.093Z",
+      "lastSeenAt": "2026-12-21T21:02:14.093Z",
+      "attempts": 1
     }
   },
   "seenUrls": [
@@ -314,27 +374,31 @@
     "https://www.indeed.com/viewjob?jk=e50f05c10ed675f6",
     "https://www.indeed.com/viewjob?jk=8deeb320cd449974",
     "https://www.indeed.com/viewjob?jk=0332c58a9784bd86",
-    "https://www.indeed.com/viewjob?jk=e956e7ee623a143b"
+    "https://www.indeed.com/viewjob?jk=e956e7ee623a143b",
+    "https://www.indeed.com/viewjob?jk=f1e2d3c4b5a67890",
+    "https://www.indeed.com/viewjob?jk=7bf9ad3b68e1a1d8",
+    "https://www.indeed.com/viewjob?jk=1cb8a4b1e33ad18a",
+    "https://www.indeed.com/viewjob?jk=d3ffbdb31ea9c3ae",
+    "https://www.indeed.com/viewjob?jk=1958d785291e8a16"
   ],
   "queue": [],
-  "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-21T20:51:28.643Z",
+  "consecutiveBlocks": 2,
+  "lastRunAt": "2026-12-21T21:03:27.774Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T20:48:32.055Z",
+    "startedAt": "2026-12-21T21:01:58.712Z",
     "mode": "dry-run",
     "searched": 16,
     "considered": 2,
-    "skipped": 9,
+    "skipped": 5,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
     "failed": 0,
     "notes": [
       "OPENAI_API_KEY is not set; unanswered questions will be left blank",
-      "Indeed refused the search for \"technical support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts",
       "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts",
       "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts"
     ],
-    "finishedAt": "2026-12-21T20:51:28.643Z"
+    "finishedAt": "2026-12-21T21:03:27.774Z"
   }
 }

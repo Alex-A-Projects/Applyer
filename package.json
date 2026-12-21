@@ -15,6 +15,7 @@
     "start:once": "node dist/src/index.js --once",
     "start:dry": "node dist/src/index.js --once --dry-run",
     "start:loop": "node dist/src/index.js --loop",
+    "watch": "node --env-file=.env dist/src/index.js --loop",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "secret:print": "node tools/print-secret.js"
   },

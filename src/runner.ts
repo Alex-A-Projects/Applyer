@@ -40,7 +40,7 @@ export interface RunResult {
 }
 
 /** How many times a failed listing is retried before it is left alone. */
-export async function run(config: Config): Promise<RunResult> {
+export async function run(config: Config, existingSession?: Session): Promise<RunResult> {
   ensureRuntimeDirs(config);
 
   const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -65,7 +65,9 @@ export async function run(config: Config): Promise<RunResult> {
   const state = new StateStore(config.stateFile);
   const progress: ProgressState = state.load();
 
-  let session: Session | null = null;
+  // A caller that keeps the session open — the watch mode — hands one in.
+  const ownsSession = !existingSession;
+  let session: Session | null = existingSession ?? null;
 
   try {
     // ---- private inputs -------------------------------------------------
@@ -93,7 +95,7 @@ export async function run(config: Config): Promise<RunResult> {
     const openai = new OpenAiClient(config.openaiApiKey, config.openaiModel, resume, logger);
 
     // ---- session --------------------------------------------------------
-    session = await launchSession(config, logger);
+    if (!session) session = await launchSession(config, logger);
     // When Indeed has been refusing recent runs, the session slows down
     // instead of hammering the site every five minutes.
     if (progress.consecutiveBlocks > 0) {
@@ -115,7 +117,7 @@ export async function run(config: Config): Promise<RunResult> {
         if (error instanceof AuthError) {
           summary.notes.push(`Indeed sign-in needs the candidate: ${error.message}`);
           logger.error(`Indeed sign-in needs the candidate: ${error.message}`);
-          await finish(session, progress, summary, config, state, logger);
+          await finish(session, progress, summary, config, state, logger, ownsSession);
           return { summary, exitCode: 4 };
         }
         throw error;
@@ -213,7 +215,7 @@ export async function run(config: Config): Promise<RunResult> {
     if (searchesRun === 0 && searchesBlocked > 0) {
       progress.consecutiveBlocks += 1;
       summary.notes.push('Indeed refused every search, so this pass found nothing');
-      await finish(session, progress, summary, config, state, logger);
+      await finish(session, progress, summary, config, state, logger, ownsSession);
       return { summary, exitCode: 4 };
     }
 
@@ -268,7 +270,7 @@ export async function run(config: Config): Promise<RunResult> {
       state.save(progress);
     }
 
-    await finish(session, progress, summary, config, state, logger);
+    await finish(session, progress, summary, config, state, logger, ownsSession);
     return { summary, exitCode: 0 };
   } catch (error) {
     const message = (error as Error).message;
@@ -491,13 +493,14 @@ async function finish(
   config: Config,
   state: StateStore,
   logger: Logger,
+  closeSession = true,
 ): Promise<void> {
   summary.finishedAt = new Date().toISOString();
   setRunSummary(progress, summary);
   state.save(progress);
 
   await session.persistSession();
-  await session.close().catch(() => undefined);
+  if (closeSession) await session.close().catch(() => undefined);
 
   writeReport(config, summary, progress);
   await logger.close();

@@ -10,17 +10,22 @@
  * machine that stays on.
  */
 import { loadConfig } from './config';
+import { Logger } from './logger';
+import { launchSession } from './browser';
 import { run } from './runner';
 
-const LOOP_INTERVAL_MS = 5 * 60 * 1000;
+const LOOP_INTERVAL_MS = Number(process.env.LOOP_INTERVAL_MS ?? 5 * 60 * 1000);
 
 async function main(): Promise<void> {
   const config = loadConfig();
 
   if (config.runMode === 'loop') {
     console.log('Running continuously. Press Ctrl-C to stop.');
+    // One browser for the whole watch: it stays open so the passes can be
+    // watched rather than opening and closing a window every time.
+    const session = await launchSession(config, new Logger({ level: config.logLevel }));
     for (;;) {
-      const result = await run(config);
+      const result = await run(config, session);
       console.log(`Pass finished with exit code ${result.exitCode}.`);
       await new Promise((resolve) => setTimeout(resolve, LOOP_INTERVAL_MS));
     }
