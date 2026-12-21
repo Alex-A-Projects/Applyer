@@ -14,6 +14,8 @@ export interface SearchOptions {
   query: string;
   location: string;
   maxPages: number;
+  /** Only listings hosted on Indeed, with the native apply button. */
+  easilyApplyOnly?: boolean;
 }
 
 /**
@@ -25,11 +27,22 @@ export interface SearchOptions {
  * that carry a `limit` parameter (it answers 403), and spaces are encoded as
  * `%20` rather than `+`.
  */
-export function buildSearchUrl(query: string, location: string, start = 0): string {
+export function buildSearchUrl(
+  query: string,
+  location: string,
+  start = 0,
+  easilyApplyOnly = true,
+): string {
   const parts = [`q=${encodeURIComponent(query)}`, `l=${encodeURIComponent(location)}`, 'fromage=1'];
+  // Indeed's "Easily apply" filter. These are the listings that are hosted on
+  // Indeed and use the native "Apply with Indeed" button.
+  if (easilyApplyOnly) parts.push(EASILY_APPLY_FILTER);
   if (start > 0) parts.push(`start=${start}`);
   return `https://www.indeed.com/jobs?${parts.join('&')}`;
 }
+
+/** Indeed's filter for listings hosted on Indeed itself. */
+export const EASILY_APPLY_FILTER = 'sc=0kf%3Aattr(DSQF7)%3B';
 
 /** The listing's own age, read from the card. */
 const AGE_TEXT = /\b(\d+\+?\s*(?:minutes?|hours?|days?|weeks?|months?)\s+ago|just posted|posted today|today)\b/i;
@@ -46,7 +59,7 @@ export async function searchJobs(
     // The offset is the number of listings already seen, which is how Indeed
     // paginates its own results.
     const start = cards.length ? cards.length : 0;
-    const url = buildSearchUrl(options.query, options.location, start);
+    const url = buildSearchUrl(options.query, options.location, start, options.easilyApplyOnly);
 
     await session.pace();
     const status = await session.goto(url);

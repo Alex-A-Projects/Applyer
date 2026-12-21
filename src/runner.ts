@@ -137,7 +137,11 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
       for (const location of config.locations) {
         let cards: JobCard[] = [];
         try {
-          cards = await searchJobs(session, { query, location, maxPages: config.maxPagesPerQuery }, logger);
+          cards = await searchJobs(
+            session,
+            { query, location, maxPages: config.maxPagesPerQuery, easilyApplyOnly: config.easilyApplyOnly },
+            logger,
+          );
         } catch (error) {
           if (error instanceof BlockedError) {
             // One refused search does not stop the pass: the other queries

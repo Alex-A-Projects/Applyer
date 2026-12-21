@@ -54,6 +54,12 @@ export interface Config {
   queries: string[];
   /** Location filters. "Remote" is a first-class Indeed location. */
   locations: string[];
+  /**
+   * Only listings that use Indeed's own application form. This is Indeed's
+   * "Easily apply" filter, and it is what the native "Apply with Indeed"
+   * button means in practice.
+   */
+  easilyApplyOnly: boolean;
   maxPagesPerQuery: number;
 
   /** How many listings a single run may apply to. */
@@ -178,6 +184,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
 
     queries: envList('SEARCH_QUERIES', DEFAULT_QUERIES),
     locations: envList('SEARCH_LOCATIONS', ['United States']),
+    easilyApplyOnly: envBool('EASILY_APPLY_ONLY', true),
     maxPagesPerQuery: envNumber('MAX_PAGES_PER_QUERY', 2),
 
     maxJobsPerRun: envNumber('MAX_JOBS_PER_RUN', 8),
