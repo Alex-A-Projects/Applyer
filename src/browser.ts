@@ -52,12 +52,19 @@ export class Session {
   /** How much longer to wait between navigations, after Indeed refused a run. */
   private slowdown = 1;
 
+  /** The signed-in context, seeded from the saved session. */
+  private authContext: BrowserContext | null = null;
+
   constructor(
     readonly browser: Browser,
-    readonly context: BrowserContext,
-    readonly page: Page,
+    /** The context in use. It is replaced for every navigation. */
+    public context: BrowserContext,
+    /** The page in use. It belongs to the current context. */
+    public page: Page,
     private readonly config: Config,
     private readonly logger: Logger,
+    /** The saved session, used to seed a signed-in context. */
+    private readonly storageState?: string,
   ) {}
 
   /** Slow the session down while Indeed is refusing it. */
@@ -85,7 +92,62 @@ export class Session {
    *
    * @returns the HTTP status, or `null` when the navigation itself failed.
    */
-  async goto(url: string, attempts = 3): Promise<number | null> {
+  async goto(url: string, opts: { auth?: boolean } = {}): Promise<number | null> {
+    await this.useContext(Boolean(opts.auth));
+    return this.navigate(url);
+  }
+
+  /**
+   * Replace the current context with a fresh one.
+   *
+   * Indeed lets the first request from a browser through and challenges the
+   * ones that follow in the same context, so every navigation gets a fresh
+   * context. A signed-in context is seeded with the saved session.
+   */
+  private async useContext(auth: boolean): Promise<void> {
+    if (auth) {
+      await this.authContext?.close().catch(() => undefined);
+      const options = this.contextOptions();
+      if (this.storageState) options.storageState = this.storageState;
+      this.authContext = await this.browser.newContext(options);
+      this.context = this.authContext;
+      this.page = await this.authContext.newPage();
+      this.applyPageDefaults();
+      return;
+    }
+
+    await this.context.close().catch(() => undefined);
+    this.context = await this.browser.newContext(this.contextOptions());
+    this.page = await this.context.newPage();
+    this.applyPageDefaults();
+  }
+
+  private contextOptions(): {
+    viewport: { width: number; height: number };
+    locale: string;
+    timezoneId: string;
+    userAgent: string;
+    storageState?: string;
+  } {
+    return {
+      viewport: { width: 1600, height: 1000 },
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+      userAgent: USER_AGENT,
+    };
+  }
+
+  private applyPageDefaults(): void {
+    this.page.setDefaultTimeout(30000);
+    this.page.setDefaultNavigationTimeout(60000);
+  }
+
+  /** The navigation itself, with the retries. */
+  private async navigate(url: string): Promise<number | null> {
+    // A headless run has nobody to complete a check, so it gets more attempts
+    // with longer pauses between them. A run with a browser on screen waits
+    // for the person instead.
+    const attempts = this.config.headless ? 4 : 3;
     let status: number | null = null;
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -107,7 +169,7 @@ export class Session {
       }
 
       if (attempt < attempts) {
-        const wait = 8000 * attempt;
+        const wait = this.config.headless ? 20000 * attempt : 8000 * attempt;
         this.logger.warn(
           `Indeed asked for a verification (attempt ${attempt} of ${attempts}); waiting ${wait / 1000}s`,
         );
@@ -164,10 +226,12 @@ export class Session {
 
   /** Save the signed-in session so the next run can reuse it. */
   async persistSession(): Promise<void> {
+    // Only the signed-in context carries the session worth saving.
+    const source = this.authContext ?? this.context;
     try {
       fs.mkdirSync(this.config.runtimeDir, { recursive: true });
       const file = path.join(this.config.runtimeDir, 'session.json');
-      await this.context.storageState({ path: file });
+      await source.storageState({ path: file });
       this.logger.debug('Session state saved for the next run');
     } catch (error) {
       this.logger.warn(`Could not save the session state: ${(error as Error).message}`);
@@ -176,6 +240,7 @@ export class Session {
 
   async close(): Promise<void> {
     await this.context.close().catch(() => undefined);
+    await this.authContext?.close().catch(() => undefined);
     await this.browser.close().catch(() => undefined);
   }
 }
@@ -191,7 +256,6 @@ export async function launchSession(config: Config, logger: Logger): Promise<Ses
   };
 
   const storageState = resolveStorageState(config);
-  if (storageState) contextOptions.storageState = storageState;
 
   const context = await browser.newContext(contextOptions);
   const page = await context.newPage();
@@ -199,7 +263,7 @@ export async function launchSession(config: Config, logger: Logger): Promise<Ses
   page.setDefaultTimeout(30000);
   page.setDefaultNavigationTimeout(60000);
 
-  return new Session(browser, context, page, config, logger);
+  return new Session(browser, context, page, config, logger, storageState);
 }
 
 async function launchBrowser(config: Config, logger: Logger): Promise<Browser> {

@@ -32,8 +32,7 @@ const OTP_PATTERN = /enter the code|verification code|we (have )?sent (you )?(a 
 
 /** Is this page showing a signed-out header? */
 export async function isSignedIn(session: Session): Promise<boolean> {
-  const { page } = session;
-  const signedOut = await page
+  const signedOut = await session.page
     .evaluate(() => {
       const links = Array.from(document.querySelectorAll('a,button'));
       return links.some((element) => {
@@ -61,7 +60,7 @@ export async function ensureSignedIn(session: Session, config: Config, logger: L
   // reused from then on.
   if (config.indeedStorageState) {
     await session.pace();
-    await session.goto('https://www.indeed.com/myjobs');
+    await session.goto('https://www.indeed.com/myjobs', { auth: true });
     if (await isSignedIn(session)) {
       logger.debug('The saved Indeed session is signed in');
       return { signedIn: true };
@@ -79,7 +78,7 @@ export async function ensureSignedIn(session: Session, config: Config, logger: L
   }
 
   await session.pace();
-  await session.goto('https://www.indeed.com/myjobs');
+  await session.goto('https://www.indeed.com/myjobs', { auth: true });
 
   if (await isSignedIn(session)) {
     logger.debug('Indeed session is already signed in');
@@ -90,15 +89,14 @@ export async function ensureSignedIn(session: Session, config: Config, logger: L
 }
 
 export async function signIn(session: Session, config: Config, logger: Logger): Promise<AuthStatus> {
-  const { page } = session;
   const email = config.indeedEmail as string;
   const password = config.indeedPassword as string;
 
   logger.info('Signing in to Indeed');
-  await session.goto('https://www.indeed.com/account/login');
+  await session.goto('https://www.indeed.com/account/login', { auth: true });
 
-  const emailField = page.locator('input[type="email"], input[name*="email" i]').first();
-  const passwordField = page.locator('input[type="password"]').first();
+  const emailField = session.page.locator('input[type="email"], input[name*="email" i]').first();
+  const passwordField = session.page.locator('input[type="password"]').first();
 
   try {
     await emailField.waitFor({ state: 'visible', timeout: 25000 });
@@ -106,21 +104,21 @@ export async function signIn(session: Session, config: Config, logger: Logger): 
     await passwordField.waitFor({ state: 'visible', timeout: 15000 });
     await passwordField.fill(password);
   } catch (error) {
-    const body = await page.innerText('body').catch(() => '');
+    const body = await session.page.innerText('body').catch(() => '');
     if (CAPTCHA_PATTERN.test(body)) throw new AuthError('Indeed asked for a CAPTCHA', 'captcha');
     if (OTP_PATTERN.test(body)) throw new AuthError('Indeed asked for a one-time code', 'one-time-code');
     return { signedIn: false, reason: `The Indeed sign-in form could not be filled: ${(error as Error).message}` };
   }
 
-  const submit = page
+  const submit = session.page
     .locator('button[type="submit"], input[type="submit"]')
     .first()
-    .or(page.getByRole('button', { name: /sign in|log in|continue/i }).first());
+    .or(session.page.getByRole('button', { name: /sign in|log in|continue/i }).first());
 
   await submit.click({ timeout: 15000 }).catch(() => undefined);
-  await page.waitForTimeout(6000);
+  await session.page.waitForTimeout(6000);
 
-  const body = await page.innerText('body').catch(() => '');
+  const body = await session.page.innerText('body').catch(() => '');
   if (CAPTCHA_PATTERN.test(body)) throw new AuthError('Indeed asked for a CAPTCHA', 'captcha');
   if (OTP_PATTERN.test(body)) {
     throw new AuthError('Indeed asked for a one-time code, which the candidate has to enter', 'one-time-code');

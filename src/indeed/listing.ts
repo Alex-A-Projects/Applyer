@@ -14,8 +14,6 @@ import type { Session } from '../browser';
 import type { Logger } from '../logger';
 import { buildListingUrl, buildSearchUrl } from './search';
 
-const AGE_PATTERN = /\b(\d+\+?\s*(?:minutes?|hours?|days?|weeks?|months?)\s+ago|just posted|posted today)\b/i;
-
 /** Hosts that belong to Indeed. Anything else is an external ATS. */
 const INDEED_HOSTS = new Set(['www.indeed.com', 'indeed.com', 'smartapply.indeed.com', 'secure.indeed.com']);
 
@@ -31,22 +29,20 @@ export async function openListing(
   searchLocation: string,
   logger: Logger,
 ): Promise<JobDetail | null> {
-  const { page } = session;
-
   // The listing is opened from the results page, the way a person would:
   // open the results and click the listing's own link. That opens the detail
   // panel next to the results.
   await session.pace();
   await session.goto(buildSearchUrl(card.sourceQuery, searchLocation));
 
-  const link = page.locator(`div.cardOutline a[data-jk="${card.jobId}"]`).first();
+  const link = session.page.locator(`div.cardOutline a[data-jk="${card.jobId}"]`).first();
   const hasLink = (await link.count().catch(() => 0)) > 0;
 
   if (hasLink) {
     await link.click({ timeout: 20000 }).catch((error) => {
       logger.debug(`The listing link could not be clicked: ${(error as Error).message}`);
     });
-    await page.waitForTimeout(4000);
+    await session.page.waitForTimeout(4000);
   } else {
     // The listing was not on the page — open it directly instead.
     logger.debug(`The listing ${card.jobId} was not on the results page; opening it directly`);
@@ -54,7 +50,7 @@ export async function openListing(
     await session.goto(buildListingUrl(card.sourceQuery, searchLocation, card.jobId));
   }
 
-  const ready = await page
+  const ready = await session.page
     .waitForSelector(
       '[data-testid="vj-job-description-heading"], [data-testid="viewjob-indeed-apply"], [data-testid*="jobDescription"]',
       { timeout: 25000 },
@@ -67,7 +63,7 @@ export async function openListing(
     return null;
   }
 
-  const raw = await page.evaluate(() => {
+  const raw = await session.page.evaluate(() => {
     const clean = (value: string | null | undefined): string =>
       (value ?? '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
     const textOf = (element: Element | null): string =>
@@ -109,15 +105,17 @@ export async function openListing(
     }
 
     const scope = panel ?? document.body;
+    const agePattern = /\b(\d+\+?\s*(?:minutes?|hours?|days?|weeks?|months?)\s+ago|just posted|posted today)\b/i;
+
     const readAge = (root: Element): string | null => {
       const text = textOf(root);
-      const hit = text.match(AGE_PATTERN);
+      const hit = text.match(agePattern);
       if (hit) return hit[1];
       const elements = [root, ...Array.from(root.querySelectorAll('*'))];
       for (const element of elements) {
         for (const attribute of Array.from(element.attributes)) {
           if (attribute.name === 'class' || attribute.name === 'style') continue;
-          const attributeHit = attribute.value.match(AGE_PATTERN);
+          const attributeHit = attribute.value.match(agePattern);
           if (attributeHit) return attributeHit[1];
         }
       }

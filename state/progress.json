@@ -348,6 +348,150 @@
       "firstSeenAt": "2026-12-21T21:02:14.093Z",
       "lastSeenAt": "2026-12-21T21:02:14.093Z",
       "attempts": 1
+    },
+    "bc9338a1520bd775": {
+      "jobId": "bc9338a1520bd775",
+      "url": "https://www.indeed.com/viewjob?jk=bc9338a1520bd775",
+      "title": "IT Support Specialist",
+      "company": "Fora",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T21:31:27.185Z",
+      "lastSeenAt": "2026-12-21T21:31:27.185Z",
+      "attempts": 1
+    },
+    "1ee3695d452d51bb": {
+      "jobId": "1ee3695d452d51bb",
+      "url": "https://www.indeed.com/viewjob?jk=1ee3695d452d51bb",
+      "title": "Help Desk Specialist",
+      "company": "Briljent",
+      "status": "skipped",
+      "reason": "Title \"Help Desk Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:31:27.186Z",
+      "lastSeenAt": "2026-12-21T21:31:27.186Z",
+      "attempts": 1
+    },
+    "456789abcdef0123": {
+      "jobId": "456789abcdef0123",
+      "url": "https://www.indeed.com/viewjob?jk=456789abcdef0123",
+      "title": "Help Desk Specialist",
+      "company": "Briljent",
+      "status": "skipped",
+      "reason": "Title \"Help Desk Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:31:27.186Z",
+      "lastSeenAt": "2026-12-21T21:31:27.186Z",
+      "attempts": 1
+    },
+    "cc71b4eef56b5555": {
+      "jobId": "cc71b4eef56b5555",
+      "url": "https://www.indeed.com/viewjob?jk=cc71b4eef56b5555",
+      "title": "Implementation Specialist",
+      "company": "Ooma",
+      "status": "skipped",
+      "reason": "Title \"Implementation Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:31:27.186Z",
+      "lastSeenAt": "2026-12-21T21:31:27.186Z",
+      "attempts": 1
+    },
+    "fb78e5b7ea5f7bfc": {
+      "jobId": "fb78e5b7ea5f7bfc",
+      "url": "https://www.indeed.com/viewjob?jk=fb78e5b7ea5f7bfc",
+      "title": "Tier II Desktop Support Technician",
+      "company": "Absolute Business Solutions Corp",
+      "status": "skipped",
+      "reason": "Hardware support titles are excluded",
+      "skipCode": "hardware-support-title",
+      "firstSeenAt": "2026-12-21T21:31:27.186Z",
+      "lastSeenAt": "2026-12-21T21:31:27.186Z",
+      "attempts": 1
+    },
+    "a3b3ca63ba28283f": {
+      "jobId": "a3b3ca63ba28283f",
+      "url": "https://www.indeed.com/viewjob?jk=a3b3ca63ba28283f",
+      "title": "Telecom Specialist",
+      "company": "ServiceTitan",
+      "status": "skipped",
+      "reason": "Title \"Telecom Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:31:27.186Z",
+      "lastSeenAt": "2026-12-21T21:31:27.186Z",
+      "attempts": 1
+    },
+    "b3405b6509759cda": {
+      "jobId": "b3405b6509759cda",
+      "url": "https://www.indeed.com/viewjob?jk=b3405b6509759cda",
+      "title": "Intake Specialist",
+      "company": "Remote Leverage",
+      "status": "skipped",
+      "reason": "Title \"Intake Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:58:42.815Z",
+      "lastSeenAt": "2026-12-21T21:58:42.815Z",
+      "attempts": 1
+    },
+    "25520d95cb9cf1cc": {
+      "jobId": "25520d95cb9cf1cc",
+      "url": "https://www.indeed.com/viewjob?jk=25520d95cb9cf1cc",
+      "title": "Software Training Specialist",
+      "company": "Phoenix Data Systems, Inc.",
+      "status": "skipped",
+      "reason": "Title \"Software Training Specialist\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T21:58:42.815Z",
+      "lastSeenAt": "2026-12-21T21:58:42.815Z",
+      "attempts": 1
+    },
+    "2c354fee1ab9abb2": {
+      "jobId": "2c354fee1ab9abb2",
+      "url": "https://www.indeed.com/viewjob?jk=2c354fee1ab9abb2",
+      "title": "IT Support Specialist",
+      "company": "ALPHA MILLING COMPANY INC",
+      "status": "skipped",
+      "reason": "The role is hybrid",
+      "skipCode": "hybrid-job",
+      "firstSeenAt": "2026-12-21T21:58:42.815Z",
+      "lastSeenAt": "2026-12-21T21:58:42.815Z",
+      "attempts": 1
+    },
+    "789abcdef0123456": {
+      "jobId": "789abcdef0123456",
+      "url": "https://www.indeed.com/viewjob?jk=789abcdef0123456",
+      "title": "IT Support Specialist",
+      "company": "ALPHA MILLING COMPANY INC",
+      "status": "skipped",
+      "reason": "The role is hybrid",
+      "skipCode": "hybrid-job",
+      "firstSeenAt": "2026-12-21T21:58:42.815Z",
+      "lastSeenAt": "2026-12-21T21:58:42.815Z",
+      "attempts": 1
+    },
+    "f4b466039825adb4": {
+      "jobId": "f4b466039825adb4",
+      "url": "https://www.indeed.com/viewjob?jk=f4b466039825adb4",
+      "title": "IT Production Support Specialist II",
+      "company": "US Acute Care Solutions",
+      "status": "skipped",
+      "reason": "The duties are not software user support",
+      "skipCode": "duties-not-support",
+      "firstSeenAt": "2026-12-21T21:58:58.775Z",
+      "lastSeenAt": "2026-12-21T22:01:33.667Z",
+      "attempts": 2
+    },
+    "11aa3bae8d42d7a1": {
+      "jobId": "11aa3bae8d42d7a1",
+      "url": "https://www.indeed.com/viewjob?jk=11aa3bae8d42d7a1",
+      "title": "Acumatica Support Specialist II",
+      "company": "Hotel Investor Apps",
+      "status": "skipped",
+      "reason": "The duties are not software user support",
+      "skipCode": "duties-not-support",
+      "firstSeenAt": "2026-12-21T21:59:14.018Z",
+      "lastSeenAt": "2026-12-21T22:01:49.227Z",
+      "attempts": 2
     }
   },
   "seenUrls": [
@@ -379,24 +523,36 @@
     "https://www.indeed.com/viewjob?jk=7bf9ad3b68e1a1d8",
     "https://www.indeed.com/viewjob?jk=1cb8a4b1e33ad18a",
     "https://www.indeed.com/viewjob?jk=d3ffbdb31ea9c3ae",
-    "https://www.indeed.com/viewjob?jk=1958d785291e8a16"
+    "https://www.indeed.com/viewjob?jk=1958d785291e8a16",
+    "https://www.indeed.com/viewjob?jk=bc9338a1520bd775",
+    "https://www.indeed.com/viewjob?jk=1ee3695d452d51bb",
+    "https://www.indeed.com/viewjob?jk=456789abcdef0123",
+    "https://www.indeed.com/viewjob?jk=cc71b4eef56b5555",
+    "https://www.indeed.com/viewjob?jk=fb78e5b7ea5f7bfc",
+    "https://www.indeed.com/viewjob?jk=a3b3ca63ba28283f",
+    "https://www.indeed.com/viewjob?jk=b3405b6509759cda",
+    "https://www.indeed.com/viewjob?jk=25520d95cb9cf1cc",
+    "https://www.indeed.com/viewjob?jk=2c354fee1ab9abb2",
+    "https://www.indeed.com/viewjob?jk=789abcdef0123456",
+    "https://www.indeed.com/viewjob?jk=f4b466039825adb4",
+    "https://www.indeed.com/viewjob?jk=11aa3bae8d42d7a1"
   ],
   "queue": [],
-  "consecutiveBlocks": 2,
-  "lastRunAt": "2026-12-21T21:11:40.863Z",
+  "consecutiveBlocks": 0,
+  "lastRunAt": "2026-12-21T22:01:49.228Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T21:11:40.857Z",
-    "mode": "loop",
-    "searched": 0,
-    "considered": 0,
-    "skipped": 0,
+    "startedAt": "2026-12-21T22:01:05.571Z",
+    "mode": "dry-run",
+    "searched": 16,
+    "considered": 2,
+    "skipped": 2,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
     "failed": 0,
     "notes": [
-      "The run stopped: page.waitForTimeout: Target page, context or browser has been closed"
+      "OPENAI_API_KEY is not set; unanswered questions will be left blank"
     ],
-    "finishedAt": "2026-12-21T21:11:40.863Z"
+    "finishedAt": "2026-12-21T22:01:49.228Z"
   }
 }

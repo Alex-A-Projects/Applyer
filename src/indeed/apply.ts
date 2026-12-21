@@ -47,7 +47,6 @@ const ACKNOWLEDGEMENT = /certif|acknowledge|agree|consent|privacy policy|terms o
 
 export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   const { session, logger, detail } = params;
-  const { page } = session;
   const flags: string[] = [];
 
   if (detail.apply.kind !== 'indeed-native') {
@@ -58,16 +57,16 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   }
 
   await session.pace();
-  await session.goto(detail.apply.href);
+  await session.goto(detail.apply.href, { auth: true });
 
-  if (await pageLooksLikeSignIn(page)) {
+  if (await pageLooksLikeSignIn(session.page)) {
     logger.info('Indeed asked for a sign-in before showing the application form');
     await params.ensureSignedIn();
     await session.pace();
-    await session.goto(detail.apply.href);
+    await session.goto(detail.apply.href, { auth: true });
   }
 
-  const body = await page.innerText('body').catch(() => '');
+  const body = await session.page.innerText('body').catch(() => '');
   if (CAPTCHA.test(body)) {
     return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
   }
@@ -83,21 +82,21 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   let blocker: string | null = null;
 
   for (let step = 0; step < 8; step += 1) {
-    if (await pageLooksLikeSignIn(page)) {
+    if (await pageLooksLikeSignIn(session.page)) {
       logger.info('Indeed asked for a sign-in before showing the application form');
       await params.ensureSignedIn();
       await session.pace();
-      await session.goto(detail.apply.href);
+      await session.goto(detail.apply.href, { auth: true });
       continue;
     }
 
-    const fields = await collectFields(page);
+    const fields = await collectFields(session.page);
     if (!fields.length) {
       // Some listings show a first "Apply now" button before the form.
-      const applyNow = page.getByRole('button', { name: /^apply now$/i }).first();
+      const applyNow = session.page.getByRole('button', { name: /^apply now$/i }).first();
       if (await applyNow.isVisible().catch(() => false)) {
         await applyNow.click().catch(() => undefined);
-        await page.waitForTimeout(3000);
+        await session.page.waitForTimeout(3000);
         continue;
       }
       break;
@@ -113,7 +112,7 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
 
     if (blocker) break;
 
-    const submit = findSubmitButton(page);
+    const submit = findSubmitButton(session.page);
     if (!submit) {
       blocker = 'No submit control was found on the application form';
       break;
@@ -125,9 +124,9 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     });
     if (blocker) break;
 
-    await page.waitForTimeout(5000);
+    await session.page.waitForTimeout(5000);
 
-    const after = await page.innerText('body').catch(() => '');
+    const after = await session.page.innerText('body').catch(() => '');
     if (SUCCESS.test(after)) {
       submitted = true;
       break;
@@ -140,22 +139,22 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
       blocker = 'Indeed asked for a one-time code during the application; that step is left for the candidate';
       break;
     }
-    if (await pageLooksLikeSignIn(page)) {
+    if (await pageLooksLikeSignIn(session.page)) {
       await params.ensureSignedIn();
       await session.pace();
-      await session.goto(detail.apply.href);
+      await session.goto(detail.apply.href, { auth: true });
       continue;
     }
 
     // Another step: keep going, but only if the form changed.
-    const stillHasForm = (await collectFields(page)).length > 0;
+    const stillHasForm = (await collectFields(session.page)).length > 0;
     if (!stillHasForm) {
       submitted = SUCCESS.test(after);
       break;
     }
   }
 
-  await clearFieldTags(page);
+  await clearFieldTags(session.page);
 
   if (blocker) return { status: 'blocked', reason: blocker, flags };
   if (submitted) {

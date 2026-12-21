@@ -39,7 +39,6 @@ export async function searchJobs(
   options: SearchOptions,
   logger: Logger,
 ): Promise<JobCard[]> {
-  const { page } = session;
   const cards: JobCard[] = [];
   const seen = new Set<string>();
 
@@ -53,11 +52,11 @@ export async function searchJobs(
     const status = await session.goto(url);
     logger.debug(`Search "${options.query}" (${options.location}) page ${pageIndex + 1}: HTTP ${status ?? 'n/a'}`);
 
-    await page
+    await session.page
       .waitForSelector('div.cardOutline', { timeout: 20000 })
       .catch(() => logger.debug('No job cards appeared on the results page'));
 
-    const found = await page.evaluate(() => {
+    const found = await session.page.evaluate(() => {
       const clean = (value: string | null | undefined): string =>
         (value ?? '').replace(/\s+/g, ' ').trim();
 

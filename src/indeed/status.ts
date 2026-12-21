@@ -17,31 +17,30 @@ export async function checkApplicationStatus(
   logger: Logger,
   detail: JobDetail,
 ): Promise<SubmissionStatus> {
-  const { page } = session;
 
   await session.pace();
-  await session.goto('https://www.indeed.com/myjobs');
+  await session.goto('https://www.indeed.com/myjobs', { auth: true });
 
-  const body = await page.innerText('body').catch(() => '');
+  const body = await session.page.innerText('body').catch(() => '');
   if (/continue with (google|apple|linkedin)|create an account or sign in|sign in/i.test(body)) {
     logger.warn('The applications list needs a sign-in, so the submission cannot be confirmed');
     return 'unknown';
   }
 
   // The dashboard has an "Applied" tab; open it when it is there.
-  const appliedTab = page.getByRole('link', { name: /applied/i }).first();
+  const appliedTab = session.page.getByRole('link', { name: /applied/i }).first();
   if (await appliedTab.isVisible().catch(() => false)) {
     await appliedTab.click().catch(() => undefined);
-    await page.waitForTimeout(4000);
+    await session.page.waitForTimeout(4000);
   } else {
-    const appliedButton = page.getByRole('button', { name: /applied/i }).first();
+    const appliedButton = session.page.getByRole('button', { name: /applied/i }).first();
     if (await appliedButton.isVisible().catch(() => false)) {
       await appliedButton.click().catch(() => undefined);
-      await page.waitForTimeout(4000);
+      await session.page.waitForTimeout(4000);
     }
   }
 
-  const text = await page.innerText('body').catch(() => '');
+  const text = await session.page.innerText('body').catch(() => '');
   if (!text.trim()) return 'unknown';
 
   const title = detail.title.trim().toLowerCase();
