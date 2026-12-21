@@ -91,15 +91,24 @@ export async function openListing(
       panel = anyPanel;
     }
 
+    // The panel carries an inline stylesheet, so the text has to be taken
+    // from a copy with the styling removed — otherwise the "description" is
+    // a sheet of CSS.
+    const withoutStyling = (node: Node): Node => {
+      const copy = node.cloneNode(true) as Element;
+      copy.querySelectorAll('style,script,noscript,template').forEach((part) => part.remove());
+      return copy;
+    };
+
     let description = '';
     if (heading && sentinel && heading.compareDocumentPosition(sentinel) & Node.DOCUMENT_POSITION_FOLLOWING) {
       const range = document.createRange();
       range.setStartAfter(heading);
       range.setEndBefore(sentinel);
-      description = clean(range.toString());
+      description = clean(withoutStyling(range.cloneContents()).textContent ?? '');
     }
     if (!description && panel) {
-      const all = textOf(panel);
+      const all = clean(withoutStyling(panel).textContent ?? '');
       const marker = all.search(/job description/i);
       description = marker >= 0 ? all.slice(marker + 'job description'.length).trim() : all;
     }

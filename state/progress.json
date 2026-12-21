@@ -492,6 +492,150 @@
       "firstSeenAt": "2026-12-21T21:59:14.018Z",
       "lastSeenAt": "2026-12-21T22:01:49.227Z",
       "attempts": 2
+    },
+    "8e6e99e3581ba66d": {
+      "jobId": "8e6e99e3581ba66d",
+      "url": "https://www.indeed.com/viewjob?jk=8e6e99e3581ba66d",
+      "title": "IT Help Desk Technician – Cloud & Network Support (Day & Night Shifts)",
+      "company": "Academic Technologies Inc",
+      "status": "skipped",
+      "reason": "Title \"IT Help Desk Technician – Cloud & Network Support (Day & Night Shifts)\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:47.624Z",
+      "lastSeenAt": "2026-12-21T22:07:47.624Z",
+      "attempts": 1
+    },
+    "a50b16cb6ada0818": {
+      "jobId": "a50b16cb6ada0818",
+      "url": "https://www.indeed.com/viewjob?jk=a50b16cb6ada0818",
+      "title": "Part-Time Associate Tech Support Analyst",
+      "company": "Publix Super Markets, Inc.",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T22:07:57.868Z",
+      "lastSeenAt": "2026-12-21T22:07:57.868Z",
+      "attempts": 1
+    },
+    "398176fc3f5b8a39": {
+      "jobId": "398176fc3f5b8a39",
+      "url": "https://www.indeed.com/viewjob?jk=398176fc3f5b8a39",
+      "title": "Mobile Application Operations Analyst",
+      "company": "PrePass",
+      "status": "skipped",
+      "reason": "Title \"Mobile Application Operations Analyst\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:57.869Z",
+      "lastSeenAt": "2026-12-21T22:07:57.869Z",
+      "attempts": 1
+    },
+    "b326e16806a406e8": {
+      "jobId": "b326e16806a406e8",
+      "url": "https://www.indeed.com/viewjob?jk=b326e16806a406e8",
+      "title": "Workday Application Analyst Senior",
+      "company": "Atrium Health",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T22:07:57.869Z",
+      "lastSeenAt": "2026-12-21T22:07:57.869Z",
+      "attempts": 1
+    },
+    "3e584429e494adb3": {
+      "jobId": "3e584429e494adb3",
+      "url": "https://www.indeed.com/viewjob?jk=3e584429e494adb3",
+      "title": "IT Support Analyst",
+      "company": "Ultra Clean Technology Systems & Svc Inc",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "463da45de6acdf6f": {
+      "jobId": "463da45de6acdf6f",
+      "url": "https://www.indeed.com/viewjob?jk=463da45de6acdf6f",
+      "title": "Operations Analyst",
+      "company": "KSquared Technology Consulting, Corp",
+      "status": "skipped",
+      "reason": "Title \"Operations Analyst\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "0af050090963478b": {
+      "jobId": "0af050090963478b",
+      "url": "https://www.indeed.com/viewjob?jk=0af050090963478b",
+      "title": "Senior Analyst - IT Support",
+      "company": "Marsh",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "040eadeb4bfbaa5b": {
+      "jobId": "040eadeb4bfbaa5b",
+      "url": "https://www.indeed.com/viewjob?jk=040eadeb4bfbaa5b",
+      "title": "Assoc Tech Support Analyst",
+      "company": "Optum",
+      "status": "skipped",
+      "reason": "The role is not marked remote",
+      "skipCode": "not-remote",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "d5577af8fbefaa39": {
+      "jobId": "d5577af8fbefaa39",
+      "url": "https://www.indeed.com/viewjob?jk=d5577af8fbefaa39",
+      "title": "Technical Operations Analyst",
+      "company": "Salesforce",
+      "status": "skipped",
+      "reason": "Title \"Technical Operations Analyst\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "c7e6364a367ff666": {
+      "jobId": "c7e6364a367ff666",
+      "url": "https://www.indeed.com/viewjob?jk=c7e6364a367ff666",
+      "title": "Helpdesk Analyst",
+      "company": "Concord Servicing",
+      "status": "skipped",
+      "reason": "Title \"Helpdesk Analyst\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "f0632af46c561dc0": {
+      "jobId": "f0632af46c561dc0",
+      "url": "https://www.indeed.com/viewjob?jk=f0632af46c561dc0",
+      "title": "Applications Analyst - My Chart",
+      "company": "Nebraska Medicine",
+      "status": "skipped",
+      "reason": "Title \"Applications Analyst - My Chart\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-21T22:07:57.870Z",
+      "lastSeenAt": "2026-12-21T22:07:57.870Z",
+      "attempts": 1
+    },
+    "fcaa96fb5f1ae8cb": {
+      "jobId": "fcaa96fb5f1ae8cb",
+      "url": "https://www.indeed.com/viewjob?jk=fcaa96fb5f1ae8cb",
+      "title": "System Support Analyst I",
+      "company": "Essentia Health",
+      "status": "skipped",
+      "reason": "The duties are not software user support",
+      "skipCode": "duties-not-support",
+      "firstSeenAt": "2026-12-21T22:08:13.898Z",
+      "lastSeenAt": "2026-12-21T22:08:13.898Z",
+      "attempts": 1
     }
   },
   "seenUrls": [
@@ -535,17 +679,29 @@
     "https://www.indeed.com/viewjob?jk=2c354fee1ab9abb2",
     "https://www.indeed.com/viewjob?jk=789abcdef0123456",
     "https://www.indeed.com/viewjob?jk=f4b466039825adb4",
-    "https://www.indeed.com/viewjob?jk=11aa3bae8d42d7a1"
+    "https://www.indeed.com/viewjob?jk=11aa3bae8d42d7a1",
+    "https://www.indeed.com/viewjob?jk=8e6e99e3581ba66d",
+    "https://www.indeed.com/viewjob?jk=a50b16cb6ada0818",
+    "https://www.indeed.com/viewjob?jk=398176fc3f5b8a39",
+    "https://www.indeed.com/viewjob?jk=b326e16806a406e8",
+    "https://www.indeed.com/viewjob?jk=3e584429e494adb3",
+    "https://www.indeed.com/viewjob?jk=463da45de6acdf6f",
+    "https://www.indeed.com/viewjob?jk=0af050090963478b",
+    "https://www.indeed.com/viewjob?jk=040eadeb4bfbaa5b",
+    "https://www.indeed.com/viewjob?jk=d5577af8fbefaa39",
+    "https://www.indeed.com/viewjob?jk=c7e6364a367ff666",
+    "https://www.indeed.com/viewjob?jk=f0632af46c561dc0",
+    "https://www.indeed.com/viewjob?jk=fcaa96fb5f1ae8cb"
   ],
   "queue": [],
   "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-21T22:01:49.228Z",
+  "lastRunAt": "2026-12-21T22:08:13.903Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T22:01:05.571Z",
+    "startedAt": "2026-12-21T22:07:34.701Z",
     "mode": "dry-run",
-    "searched": 16,
-    "considered": 2,
-    "skipped": 2,
+    "searched": 32,
+    "considered": 1,
+    "skipped": 12,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
@@ -553,6 +709,6 @@
     "notes": [
       "OPENAI_API_KEY is not set; unanswered questions will be left blank"
     ],
-    "finishedAt": "2026-12-21T22:01:49.228Z"
+    "finishedAt": "2026-12-21T22:08:13.903Z"
   }
 }
