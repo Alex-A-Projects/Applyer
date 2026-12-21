@@ -98,6 +98,14 @@ export class Session {
         return status;
       }
 
+      // A challenge is never solved by the assistant. When the browser is
+      // visible, the person watching it can complete the check, and the
+      // assistant waits for that before moving on.
+      if (await this.waitForChallengeToClear()) {
+        this.logger.info('The verification was completed, continuing');
+        return status;
+      }
+
       if (attempt < attempts) {
         const wait = 8000 * attempt;
         this.logger.warn(
@@ -108,6 +116,28 @@ export class Session {
     }
 
     throw new BlockedError(`Indeed refused ${redactUrl(url)} after ${attempts} attempts`);
+  }
+
+  /**
+   * Wait for a person to complete the verification.
+   *
+   * The browser may be on screen, in which case the check can be completed by
+   * hand. This waits for the page to move on rather than solving anything.
+   *
+   * @returns true when the challenge cleared.
+   */
+  async waitForChallengeToClear(timeoutMs = 120000): Promise<boolean> {
+    if (this.config.headless) return false;
+
+    this.logger.warn(
+      'Indeed is showing a verification. Complete it in the browser window — this assistant waits for you.',
+    );
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await this.page.waitForTimeout(2000);
+      if (!(await this.isChallenged())) return true;
+    }
+    return false;
   }
 
   /** Is Indeed showing a verification page instead of the page we asked for? */

@@ -383,22 +383,20 @@
   ],
   "queue": [],
   "consecutiveBlocks": 2,
-  "lastRunAt": "2026-12-21T21:03:27.774Z",
+  "lastRunAt": "2026-12-21T21:11:40.863Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T21:01:58.712Z",
-    "mode": "dry-run",
-    "searched": 16,
-    "considered": 2,
-    "skipped": 5,
+    "startedAt": "2026-12-21T21:11:40.857Z",
+    "mode": "loop",
+    "searched": 0,
+    "considered": 0,
+    "skipped": 0,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
     "failed": 0,
     "notes": [
-      "OPENAI_API_KEY is not set; unanswered questions will be left blank",
-      "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts",
-      "Indeed refused a listing: Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6 after 3 attempts"
+      "The run stopped: page.waitForTimeout: Target page, context or browser has been closed"
     ],
-    "finishedAt": "2026-12-21T21:03:27.774Z"
+    "finishedAt": "2026-12-21T21:11:40.863Z"
   }
 }
