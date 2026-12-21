@@ -19,6 +19,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -90,8 +91,19 @@ async function signedIn(page) {
   console.log('');
   console.log('Signed in, and the session is saved.');
   console.log('');
-  console.log('Set it as the repository secret with:');
-  console.log(`  gh secret set INDEED_STORAGE_STATE_B64 --repo ${REPO} < runtime/storage-state.b64`);
+
+  // Set the secret straight away when the GitHub CLI is signed in.
+  try {
+    execFileSync('gh', ['secret', 'set', 'INDEED_STORAGE_STATE_B64', '--repo', REPO], {
+      input: fs.readFileSync(B64_FILE),
+      stdio: ['pipe', 'ignore', 'pipe'],
+    });
+    console.log(`The session is set as the INDEED_STORAGE_STATE_B64 secret on ${REPO}.`);
+    console.log('INDEED_EMAIL and INDEED_PASSWORD can stay empty.');
+  } catch {
+    console.log('The secret could not be set automatically. Do it with:');
+    console.log(`  gh secret set INDEED_STORAGE_STATE_B64 --repo ${REPO} < runtime/storage-state.b64`);
+  }
   console.log('');
   console.log('You can then leave INDEED_EMAIL and INDEED_PASSWORD empty.');
 })();
