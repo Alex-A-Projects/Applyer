@@ -28,7 +28,13 @@ const B64_FILE = path.join(RUNTIME, 'storage-state.b64');
 
 const REPO = process.argv[2] || 'Alex-A-Projects/Applyer';
 
-/** Is the page showing a signed-in header? */
+/**
+ * Is the page showing a signed-in account?
+ *
+ * Both conditions are needed: no sign-in control, and one of the things that
+ * only appear once the account is there. A page that has not rendered yet
+ * would otherwise look signed in.
+ */
 async function signedIn(page) {
   return page.evaluate(() => {
     const links = Array.from(document.querySelectorAll('a,button'));
@@ -36,7 +42,10 @@ async function signedIn(page) {
       const text = (element.textContent ?? '').trim().toLowerCase();
       return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
     });
-    return !hasSignIn;
+    if (hasSignIn) return false;
+
+    const text = (document.body?.innerText ?? '').toLowerCase();
+    return /my jobs|saved jobs|job alerts|applications|upload your resume/.test(text);
   });
 }
 
