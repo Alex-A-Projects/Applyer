@@ -3,16 +3,16 @@
  * Save a signed-in Indeed session.
  *
  * Use this when the Indeed account signs in with Google: a browser window
- * opens, you sign in by hand — Google, two-factor code, whatever it asks —
- * and this script saves the session so the assistant can reuse it without
- * ever touching your Google sign-in.
+ * opens, you sign in by hand — Google, a code, whatever it asks — and this
+ * script saves the session so the assistant can reuse it without ever touching
+ * your Google sign-in.
  *
  * It writes:
  *   runtime/storage-state.json     the session itself
  *   runtime/storage-state.b64      the same, base64 encoded, ready for a secret
  *
- * Then set the secret with:
- *   gh secret set INDEED_STORAGE_STATE_B64 --repo <owner/repo> < runtime/storage-state.b64
+ * Then it sets the secret itself, and prints the command to do it by hand if
+ * that is not possible.
  *
  * Usage:
  *   node tools/capture-session.js [owner/repo]
@@ -29,25 +29,40 @@ const B64_FILE = path.join(RUNTIME, 'storage-state.b64');
 
 const REPO = process.argv[2] || 'Alex-A-Projects/Applyer';
 
-/**
- * Is the page showing a signed-in account?
- *
- * Both conditions are needed: no sign-in control, and one of the things that
- * only appear once the account is there. A page that has not rendered yet
- * would otherwise look signed in.
- */
-async function signedIn(page) {
-  return page.evaluate(() => {
-    const links = Array.from(document.querySelectorAll('a,button'));
-    const hasSignIn = links.some((element) => {
-      const text = (element.textContent ?? '').trim().toLowerCase();
-      return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
-    });
-    if (hasSignIn) return false;
+/** How long to wait for the sign-in. */
+const WAIT_MS = 30 * 60 * 1000;
 
-    const text = (document.body?.innerText ?? '').toLowerCase();
-    return /my jobs|saved jobs|job alerts|applications|upload your resume/.test(text);
-  });
+/**
+ * Is this browser signed in to Indeed?
+ *
+ * Two signals have to agree. The page must show the account rather than a
+ * sign-in control, and the session must carry Indeed's own account cookies.
+ * Either one on its own is not enough: a page that has not rendered yet looks
+ * signed out, and an anonymous session still carries some cookies.
+ */
+async function signedIn(context) {
+  const cookies = await context.cookies('https://www.indeed.com');
+  const hasSessionCookie = cookies.some((cookie) =>
+    /^(SURF|JSESSIONID|sp|g_state)$/.test(cookie.name),
+  );
+  if (!hasSessionCookie) return false;
+
+  for (const page of context.pages()) {
+    const signedOut = await page
+      .evaluate(() => {
+        const links = Array.from(document.querySelectorAll('a,button'));
+        const hasSignIn = links.some((element) => {
+          const text = (element.textContent ?? '').trim().toLowerCase();
+          return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
+        });
+        if (hasSignIn) return true;
+        const text = (document.body?.innerText ?? '').toLowerCase();
+        return /my jobs|saved jobs|job alerts|applications/.test(text);
+      })
+      .catch(() => true);
+    if (!signedOut) return true;
+  }
+  return false;
 }
 
 (async () => {
@@ -73,29 +88,35 @@ async function signedIn(page) {
   console.log('This script saves the session as soon as you are signed in.');
   console.log('');
 
-  const deadline = Date.now() + 10 * 60 * 1000;
+  const deadline = Date.now() + WAIT_MS;
   let saved = false;
+  let lastReport = 0;
 
   while (Date.now() < deadline && !saved) {
-    await page.waitForTimeout(5000);
-    // The sign-in may finish in a popup, so every open page is checked.
-    for (const open of context.pages()) {
-      if (await signedIn(open).catch(() => false)) {
-        saved = true;
-        break;
-      }
+    await page.waitForTimeout(3000);
+    if (await signedIn(context).catch(() => false)) {
+      saved = true;
+      break;
     }
+    if (Date.now() - lastReport > 30000) {
+      lastReport = Date.now();
+      console.log('  still waiting for the sign-in...');
+    }
+  }
+
+  if (saved) {
+    await context.storageState({ path: JSON_FILE });
+    fs.writeFileSync(B64_FILE, fs.readFileSync(JSON_FILE).toString('base64'), 'utf8');
   }
 
   await browser.close();
 
   if (!saved) {
+    console.error('');
     console.error('No sign-in was detected before the timeout, so nothing was saved.');
+    console.error('Run this again and finish the sign-in in the window it opens.');
     process.exit(1);
   }
-
-  await context.storageState({ path: JSON_FILE });
-  fs.writeFileSync(B64_FILE, fs.readFileSync(JSON_FILE).toString('base64'), 'utf8');
 
   console.log('');
   console.log('Signed in, and the session is saved.');
@@ -114,5 +135,4 @@ async function signedIn(page) {
     console.log(`  gh secret set INDEED_STORAGE_STATE_B64 --repo ${REPO} < runtime/storage-state.b64`);
   }
   console.log('');
-  console.log('You can then leave INDEED_EMAIL and INDEED_PASSWORD empty.');
 })();
