@@ -86,7 +86,18 @@ jobs:
           RESUME_PDF_BASE64_PART_6: ${{ secrets.RESUME_PDF_BASE64_PART_6 }}
           RESUME_PDF_BASE64_PART_7: ${{ secrets.RESUME_PDF_BASE64_PART_7 }}
           RESUME_PDF_BASE64_PART_8: ${{ secrets.RESUME_PDF_BASE64_PART_8 }}
-        run: npm start
+        run: |
+          missing=()
+          [ -n "$OPENAI_API_KEY" ] || missing+=("OPENAI_API_KEY")
+          [ -n "$INDEED_EMAIL" ] || missing+=("INDEED_EMAIL")
+          [ -n "$INDEED_PASSWORD" ] || missing+=("INDEED_PASSWORD")
+          [ -n "$INDEED_ANSWERS_JSON" ] || missing+=("INDEED_ANSWERS_JSON")
+          [ -n "$RESUME_PDF_BASE64" ] || [ -n "$RESUME_PDF_BASE64_PART_1" ] || missing+=("RESUME_PDF_BASE64_PART_1")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Waiting for these secrets: ${missing[*]}. The schedule stays idle until they are set."
+            exit 0
+          fi
+          npm start
 
       - name: Save the session and the checkpoint for the next run
         if: always()
