@@ -49,6 +49,11 @@ ask() {
   if [ -n "$value" ]; then
     return 0
   fi
+  # Without a terminal there is nobody to type the value, so stop rather than
+  # wait for input that will never come.
+  if [ ! -t 0 ]; then
+    fail "$name (set it in $ENV_FILE, then run this again)"
+  fi
   if [ "$secret" = "secret" ]; then
     printf '%s: ' "$label" >&2
     read -rs value
@@ -106,6 +111,15 @@ trap 'rm -f "$BASE64_FILE"' EXIT
 openssl base64 -A -in "$RESUME" -out "$BASE64_FILE"
 
 TOTAL="$(wc -c < "$BASE64_FILE" | tr -d ' ')"
+
+# A résumé that fits in one secret is stored as one secret.
+if [ "$TOTAL" -le 47000 ]; then
+  set_secret_from_file RESUME_PDF_BASE64 "$BASE64_FILE"
+  echo
+  echo "Done. The schedule will use these on its next run."
+  exit 0
+fi
+
 OFFSET=0
 INDEX=1
 while [ "$OFFSET" -lt "$TOTAL" ]; do
