@@ -56,10 +56,25 @@ export async function isSignedIn(session: Session): Promise<boolean> {
  * @throws AuthError when a CAPTCHA or a one-time code needs the candidate.
  */
 export async function ensureSignedIn(session: Session, config: Config, logger: Logger): Promise<AuthStatus> {
+  // A saved session is enough on its own. This is the path for an account
+  // that signs in with Google: the session is captured once by hand and
+  // reused from then on.
+  if (config.indeedStorageState) {
+    await session.pace();
+    await session.goto('https://www.indeed.com/myjobs');
+    if (await isSignedIn(session)) {
+      logger.debug('The saved Indeed session is signed in');
+      return { signedIn: true };
+    }
+    logger.warn('The saved Indeed session is no longer signed in');
+  }
+
   if (!config.indeedEmail || !config.indeedPassword) {
     return {
       signedIn: false,
-      reason: 'No Indeed credentials are configured, so the assistant can search but not apply',
+      reason:
+        'No signed-in Indeed session is available, so the assistant can search but not apply. ' +
+        'Capture one with tools/capture-session.js, or set INDEED_EMAIL and INDEED_PASSWORD.',
     };
   }
 

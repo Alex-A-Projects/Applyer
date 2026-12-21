@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+/**
+ * Save a signed-in Indeed session.
+ *
+ * Use this when the Indeed account signs in with Google: a browser window
+ * opens, you sign in by hand — Google, two-factor code, whatever it asks —
+ * and this script saves the session so the assistant can reuse it without
+ * ever touching your Google sign-in.
+ *
+ * It writes:
+ *   runtime/storage-state.json     the session itself
+ *   runtime/storage-state.b64      the same, base64 encoded, ready for a secret
+ *
+ * Then set the secret with:
+ *   gh secret set INDEED_STORAGE_STATE_B64 --repo <owner/repo> < runtime/storage-state.b64
+ *
+ * Usage:
+ *   node tools/capture-session.js [owner/repo]
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const RUNTIME = path.join(ROOT, 'runtime');
+const JSON_FILE = path.join(RUNTIME, 'storage-state.json');
+const B64_FILE = path.join(RUNTIME, 'storage-state.b64');
+
+const REPO = process.argv[2] || 'Alex-A-Projects/Applyer';
+
+/** Is the page showing a signed-in header? */
+async function signedIn(page) {
+  return page.evaluate(() => {
+    const links = Array.from(document.querySelectorAll('a,button'));
+    const hasSignIn = links.some((element) => {
+      const text = (element.textContent ?? '').trim().toLowerCase();
+      return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
+    });
+    return !hasSignIn;
+  });
+}
+
+(async () => {
+  fs.mkdirSync(RUNTIME, { recursive: true });
+
+  const browser = await chromium.launch({ channel: 'chrome', headless: false });
+  const context = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+
+  await page.goto('https://www.indeed.com/myjobs', { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+
+  console.log('');
+  console.log('A browser window is open.');
+  console.log('Sign in to Indeed in that window — Google is fine, including any two-factor code.');
+  console.log('This script saves the session as soon as you are signed in.');
+  console.log('');
+
+  const deadline = Date.now() + 10 * 60 * 1000;
+  let saved = false;
+
+  while (Date.now() < deadline && !saved) {
+    await page.waitForTimeout(5000);
+    if (await signedIn(page).catch(() => false)) {
+      saved = true;
+    }
+  }
+
+  await browser.close();
+
+  if (!saved) {
+    console.error('No sign-in was detected before the timeout, so nothing was saved.');
+    process.exit(1);
+  }
+
+  await context.storageState({ path: JSON_FILE });
+  fs.writeFileSync(B64_FILE, fs.readFileSync(JSON_FILE).toString('base64'), 'utf8');
+
+  console.log('');
+  console.log('Signed in, and the session is saved.');
+  console.log('');
+  console.log('Set it as the repository secret with:');
+  console.log(`  gh secret set INDEED_STORAGE_STATE_B64 --repo ${REPO} < runtime/storage-state.b64`);
+  console.log('');
+  console.log('You can then leave INDEED_EMAIL and INDEED_PASSWORD empty.');
+})();

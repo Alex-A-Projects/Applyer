@@ -26,6 +26,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE="$ROOT/.env"
 ANSWERS="$ROOT/private/application_answers.json"
 RESUME="$ROOT/private/Alexander Anderson.pdf"
+SESSION_FILE="$ROOT/runtime/storage-state.b64"
 
 # GitHub secrets hold 48 KB; stay comfortably under it.
 CHUNK_SIZE=40000
@@ -36,8 +37,30 @@ fail() {
 }
 
 read_env() {
-  [ -f "$ENV_FILE" ] || fail "$ENV_FILE (copy .env.example to .env and fill it in)"
+  [ -f "$ENV_FILE" ] || return 0
   sed -n "s/^$1=//p" "$ENV_FILE" | head -1
+}
+
+# Ask for a value when it is not already in .env. The value is read from the
+# terminal, so it never passes through a command line or a transcript.
+ask() {
+  local name="$1" label="$2" secret="$3" value
+  value="$(read_env "$name")"
+  if [ -n "$value" ]; then
+    return 0
+  fi
+  if [ "$secret" = "secret" ]; then
+    printf '%s: ' "$label" >&2
+    read -rs value
+    printf '\n' >&2
+  else
+    printf '%s: ' "$label" >&2
+    read -r value
+  fi
+  if [ -z "$value" ]; then
+    fail "$name (nothing was entered)"
+  fi
+  printf '%s' "$value"
 }
 
 set_secret_from_file() {
@@ -55,20 +78,22 @@ set_secret_from_value() {
 echo "Setting the secrets for $REPO"
 
 # --- the Indeed account --------------------------------------------------
-EMAIL="$(read_env INDEED_EMAIL)"
-[ -n "$EMAIL" ] || fail "INDEED_EMAIL in $ENV_FILE"
-set_secret_from_value INDEED_EMAIL "$EMAIL"
+# A captured session comes first: it is the way in for an account that signs
+# in with Google. Only when there is no session do we need the credentials.
+if [ -f "$SESSION_FILE" ]; then
+  set_secret_from_file INDEED_STORAGE_STATE_B64 "$SESSION_FILE"
+  echo "  (using the captured session; INDEED_EMAIL and INDEED_PASSWORD are not needed)"
+else
+  EMAIL="$(ask INDEED_EMAIL "Indeed login email" "plain")"
+  set_secret_from_value INDEED_EMAIL "$EMAIL"
 
-PASSWORD="$(read_env INDEED_PASSWORD)"
-[ -n "$PASSWORD" ] || fail "INDEED_PASSWORD in $ENV_FILE"
-set_secret_from_value INDEED_PASSWORD "$PASSWORD"
+  PASSWORD="$(ask INDEED_PASSWORD "Indeed password (not shown)" "secret")"
+  set_secret_from_value INDEED_PASSWORD "$PASSWORD"
+fi
 
 # --- the OpenAI key ------------------------------------------------------
-if [ -n "$(read_env OPENAI_API_KEY || true)" ]; then
-  set_secret_from_value OPENAI_API_KEY "$(read_env OPENAI_API_KEY)"
-else
-  echo "  skipped OPENAI_API_KEY (empty in $ENV_FILE)"
-fi
+OPENAI_KEY="$(ask OPENAI_API_KEY "OpenAI API key (not shown)" "secret")"
+set_secret_from_value OPENAI_API_KEY "$OPENAI_KEY"
 
 # --- the approved answers ------------------------------------------------
 [ -f "$ANSWERS" ] || fail "$ANSWERS"

@@ -198,8 +198,32 @@ function resolveStorageState(config: Config): string | undefined {
   const target = path.join(config.runtimeDir, 'storage-state.json');
   fs.mkdirSync(config.runtimeDir, { recursive: true });
   const decoded = Buffer.from(state.value, 'base64').toString('utf8');
-  fs.writeFileSync(target, decoded, 'utf8');
+  fs.writeFileSync(target, stripChallengeCookies(decoded), 'utf8');
   return target;
+}
+
+/**
+ * Drop the challenge cookies from a saved session.
+ *
+ * The Cloudflare cookies that come with a captured session are what make the
+ * next request get turned away, so they are left out. The Indeed cookies —
+ * the session itself — are kept.
+ */
+function stripChallengeCookies(storageState: string): string {
+  try {
+    const parsed = JSON.parse(storageState) as {
+      cookies?: Array<{ name: string }>;
+      origins?: unknown;
+    };
+    if (Array.isArray(parsed.cookies)) {
+      parsed.cookies = parsed.cookies.filter(
+        (cookie) => !/^(__cf|_cf|cf_|_GRECAPTCHA|_ga)/i.test(cookie.name),
+      );
+    }
+    return JSON.stringify(parsed);
+  } catch {
+    return storageState;
+  }
 }
 
 /** Remove query values that could carry personal data before logging a URL. */
