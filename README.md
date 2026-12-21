@@ -112,6 +112,15 @@ A GitHub secret holds 48 KB, which is smaller than most résumé PDFs, so the
 résumé normally goes in as two or three chunks. The assistant joins the chunks
 in order before it decodes them.
 
+### Checking the session later
+
+```bash
+node tools/check-session.js
+```
+
+Read-only: it opens the account page with the saved session and says whether it
+is still signed in. If it is not, run `tools/capture-session.js` again.
+
 ### 4. Push it
 
 The workflow has to be on the default branch for the schedule to exist.
