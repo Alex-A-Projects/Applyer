@@ -1,0 +1,112 @@
+name: Indeed Applier
+
+# The schedule is the only trigger: once the workflow is on the default branch
+# and the secrets are configured, every run starts on its own.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+
+# The progress checkpoint is committed back to the repository, so the run needs
+# write access to the contents.
+permissions:
+  contents: write
+
+# Two runs must never overlap. A run that is already going is allowed to
+# finish; the next scheduled run waits for it.
+concurrency:
+  group: indeed-applier
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Search and apply
+    runs-on: ubuntu-latest
+
+    # A stuck run cannot hold the schedule: it is killed and the next one goes.
+    timeout-minutes: 50
+
+    env:
+      NODE_ENV: production
+      HEADLESS: 'true'
+      LOG_LEVEL: info
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          # The progress checkpoint is committed back, so the history is needed.
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Restore the session and the last checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          # The state is restored after the checkout, so the newest checkpoint
+          # wins even when the commit back to the repository was refused.
+          path: |
+            runtime
+            state
+          key: indeed-applier-runtime-${{ github.run_id }}
+          restore-keys: |
+            indeed-applier-runtime-
+
+      - name: Run the assistant
+        env:
+          # The OpenAI key is only used to answer questions the approved answers
+          # do not cover.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          # The Indeed account the applications are made from.
+          INDEED_EMAIL: ${{ secrets.INDEED_EMAIL }}
+          INDEED_PASSWORD: ${{ secrets.INDEED_PASSWORD }}
+          # The approved answers.
+          INDEED_ANSWERS_JSON: ${{ secrets.INDEED_ANSWERS_JSON }}
+          # The résumé. One secret when it is small enough, otherwise the
+          # chunks, which are joined in order.
+          RESUME_PDF_BASE64: ${{ secrets.RESUME_PDF_BASE64 }}
+          RESUME_PDF_BASE64_PART_1: ${{ secrets.RESUME_PDF_BASE64_PART_1 }}
+          RESUME_PDF_BASE64_PART_2: ${{ secrets.RESUME_PDF_BASE64_PART_2 }}
+          RESUME_PDF_BASE64_PART_3: ${{ secrets.RESUME_PDF_BASE64_PART_3 }}
+          RESUME_PDF_BASE64_PART_4: ${{ secrets.RESUME_PDF_BASE64_PART_4 }}
+          RESUME_PDF_BASE64_PART_5: ${{ secrets.RESUME_PDF_BASE64_PART_5 }}
+          RESUME_PDF_BASE64_PART_6: ${{ secrets.RESUME_PDF_BASE64_PART_6 }}
+          RESUME_PDF_BASE64_PART_7: ${{ secrets.RESUME_PDF_BASE64_PART_7 }}
+          RESUME_PDF_BASE64_PART_8: ${{ secrets.RESUME_PDF_BASE64_PART_8 }}
+        run: npm start
+
+      - name: Save the session and the checkpoint for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            runtime
+            state
+          key: indeed-applier-runtime-${{ github.run_id }}
+
+      - name: Commit the progress checkpoint
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/progress.json
+          if git diff --staged --quiet; then
+            echo "The progress checkpoint did not change."
+          else
+            git commit -m "chore(state): checkpoint the Indeed applier progress"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

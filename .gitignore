@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Runtime artifacts (regenerated every run)
+logs/
+reports/
+runtime/
+
+# Private inputs — the résumé, the supplied answers, and session material.
+# These must never enter a commit.
+private/
+*.pdf
+.env
+.env.*
+!.env.example
+
+# Durable progress checkpoint. Tracked on purpose: it is what makes the
+# scheduled run resume instead of re-applying. It holds job IDs and statuses
+# only — never the API key, the résumé, or the personal answers.
+!state/progress.json
+
+.DS_Store
+*.log

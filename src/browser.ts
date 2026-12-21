@@ -1,0 +1,219 @@
+/**
+ * Browser session management.
+ *
+ * One Chromium session is used for the whole run. Navigation is paced, because
+ * Indeed rate-limits aggressively and a blocked run must stop cleanly rather
+ * than hammer the site.
+ *
+ * The session is signed in with the supplied Indeed credentials when they are
+ * available; otherwise the assistant can still search but cannot apply.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import type { Browser, BrowserContext, Page } from 'playwright';
+
+import type { Config } from './config';
+import type { Logger } from './logger';
+
+const USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+
+/**
+ * Signals that Indeed is refusing the session.
+ *
+ * These are checked against the *rendered* page text, never the page source:
+ * a normal Indeed page carries `recaptcha_tst` in its feature flags, so a
+ * source-level "captcha" check would fire on every legitimate page.
+ */
+const STRONG_BLOCK_PATTERNS = [
+  /verify you are human/i,
+  /checking your browser/i,
+  /unusual traffic/i,
+  /press and hold/i,
+  /please (solve|complete) the captcha/i,
+  /automated access to indeed data/i,
+];
+
+/** Weaker phrases: only a block when the page is obviously not a results page. */
+const WEAK_BLOCK_PATTERNS = [/access denied/i, /\bcaptcha\b/i];
+
+/** A page shorter than this is an error or challenge page, not a listing. */
+const SHORT_PAGE_LENGTH = 3000;
+
+export class BlockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BlockedError';
+  }
+}
+
+export class Session {
+  /** How much longer to wait between navigations, after Indeed refused a run. */
+  private slowdown = 1;
+
+  constructor(
+    readonly browser: Browser,
+    readonly context: BrowserContext,
+    readonly page: Page,
+    private readonly config: Config,
+    private readonly logger: Logger,
+  ) {}
+
+  /** Slow the session down while Indeed is refusing it. */
+  setSlowdown(factor: number): void {
+    this.slowdown = Math.max(1, factor);
+    if (this.slowdown > 1) {
+      this.logger.warn(`Pacing the requests at ${this.slowdown}x because earlier runs were refused`);
+    }
+  }
+
+  /** Pause between navigations so the session stays within Indeed's tolerance. */
+  async pace(): Promise<void> {
+    const jitter = Math.floor(Math.random() * 2500);
+    const delay = Math.min(this.config.requestDelayMs * this.slowdown, 90000);
+    await this.page.waitForTimeout(delay + jitter);
+  }
+
+  /**
+   * Navigate and watch for a block.
+   *
+   * Indeed puts up a verification page now and then. When it does, the request
+   * is retried a few times with a longer pause — the same thing a person
+   * would do. A challenge is never solved or worked around; when the retries
+   * run out, the run stops and says so.
+   *
+   * @returns the HTTP status, or `null` when the navigation itself failed.
+   */
+  async goto(url: string, attempts = 3): Promise<number | null> {
+    let status: number | null = null;
+
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      const response = await this.page
+        .goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+        .catch(() => null);
+      status = response?.status() ?? null;
+
+      if (status !== 403 && status !== 429 && !(await this.isChallenged())) {
+        return status;
+      }
+
+      if (attempt < attempts) {
+        const wait = 8000 * attempt;
+        this.logger.warn(
+          `Indeed asked for a verification (attempt ${attempt} of ${attempts}); waiting ${wait / 1000}s`,
+        );
+        await this.page.waitForTimeout(wait);
+      }
+    }
+
+    throw new BlockedError(`Indeed refused ${redactUrl(url)} after ${attempts} attempts`);
+  }
+
+  /** Is Indeed showing a verification page instead of the page we asked for? */
+  async isChallenged(): Promise<boolean> {
+    const title = await this.page.title().catch(() => '');
+    if (/additional verification required|security check|just a moment/i.test(title)) return true;
+
+    const text = await this.page.innerText('body').catch(() => '');
+    if (!text) return false;
+
+    const strong = STRONG_BLOCK_PATTERNS.find((pattern) => pattern.test(text));
+    if (strong) return true;
+
+    if (text.length < SHORT_PAGE_LENGTH) {
+      // A sign-in page is short too. It is handled by the sign-in flow, not
+      // treated as a block.
+      const asksForPassword = (await this.page.locator('input[type="password"]').count().catch(() => 0)) > 0;
+      if (!asksForPassword) {
+        return Boolean(WEAK_BLOCK_PATTERNS.find((pattern) => pattern.test(text)));
+      }
+    }
+    return false;
+  }
+
+  /** Save the signed-in session so the next run can reuse it. */
+  async persistSession(): Promise<void> {
+    try {
+      fs.mkdirSync(this.config.runtimeDir, { recursive: true });
+      const file = path.join(this.config.runtimeDir, 'session.json');
+      await this.context.storageState({ path: file });
+      this.logger.debug('Session state saved for the next run');
+    } catch (error) {
+      this.logger.warn(`Could not save the session state: ${(error as Error).message}`);
+    }
+  }
+
+  async close(): Promise<void> {
+    await this.context.close().catch(() => undefined);
+    await this.browser.close().catch(() => undefined);
+  }
+}
+
+/** Launch the browser and prepare a context. */
+export async function launchSession(config: Config, logger: Logger): Promise<Session> {
+  const browser = await launchBrowser(config, logger);
+  const contextOptions: Parameters<typeof browser.newContext>[0] = {
+    viewport: { width: 1600, height: 1000 },
+    locale: 'en-US',
+    timezoneId: 'America/New_York',
+    userAgent: USER_AGENT,
+  };
+
+  const storageState = resolveStorageState(config);
+  if (storageState) contextOptions.storageState = storageState;
+
+  const context = await browser.newContext(contextOptions);
+  const page = await context.newPage();
+
+  page.setDefaultTimeout(30000);
+  page.setDefaultNavigationTimeout(60000);
+
+  return new Session(browser, context, page, config, logger);
+}
+
+async function launchBrowser(config: Config, logger: Logger): Promise<Browser> {
+  if (config.browserChannel) {
+    try {
+      return await chromium.launch({ channel: config.browserChannel, headless: config.headless });
+    } catch (error) {
+      logger.warn(
+        `Could not launch ${config.browserChannel} (${(error as Error).message}); falling back to bundled Chromium`,
+      );
+    }
+  }
+  return chromium.launch({ headless: config.headless });
+}
+
+function resolveStorageState(config: Config): string | undefined {
+  const state = config.indeedStorageState;
+  if (!state) return undefined;
+
+  if (state.kind === 'path') {
+    return fs.existsSync(state.value) ? state.value : undefined;
+  }
+
+  // Inline base64 (a GitHub secret). It is written to the runtime directory so
+  // it never lands in a commit or a log.
+  const target = path.join(config.runtimeDir, 'storage-state.json');
+  fs.mkdirSync(config.runtimeDir, { recursive: true });
+  const decoded = Buffer.from(state.value, 'base64').toString('utf8');
+  fs.writeFileSync(target, decoded, 'utf8');
+  return target;
+}
+
+/** Remove query values that could carry personal data before logging a URL. */
+export function redactUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.search = parsed.search
+      ? `?${Array.from(parsed.searchParams.keys())
+          .filter((key) => !/email|password|token|auth/i.test(key))
+          .map((key) => `${key}=…`)
+          .join('&')}`
+      : '';
+    return parsed.toString();
+  } catch {
+    return url.split('?')[0];
+  }
+}

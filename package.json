@@ -1,0 +1,27 @@
+{
+  "name": "indeed-applier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Indeed application assistant: finds fully remote U.S. Application Support roles posted in the last 24 hours and applies through the native Indeed apply flow.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js --once",
+    "start:env": "node --env-file=.env dist/src/index.js --once",
+    "start:once": "node dist/src/index.js --once",
+    "start:dry": "node dist/src/index.js --once --dry-run",
+    "start:loop": "node dist/src/index.js --loop",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "secret:print": "node tools/print-secret.js"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43"
+  }
+}

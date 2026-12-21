@@ -1,0 +1,82 @@
+{
+  "$comment": [
+    "The shape of the approved answers file. The real values never live in the",
+    "repository: they are supplied through the INDEED_ANSWERS_JSON secret, or",
+    "through private/application_answers.json locally.",
+    "Every key below is optional. The rule table in src/answers.ts looks a",
+    "question up by these paths, so a missing value simply means that question",
+    "falls through to the OpenAI Responses API."
+  ],
+  "schemaVersion": 1,
+  "identity": {
+    "firstName": "",
+    "lastName": "",
+    "fullName": "",
+    "email": "",
+    "phone": "",
+    "phoneDigits": "",
+    "city": "",
+    "zip": "",
+    "linkedin": "",
+    "coverLetter": ""
+  },
+  "employment": {
+    "applicationSupport": { "title": "", "employer": "" },
+    "qa": { "title": "", "employer": "" }
+  },
+  "education": {
+    "highestLevel": "",
+    "bachelorsField": "",
+    "bachelorsSchool": "",
+    "associateDegree": "",
+    "associateDegreeDetail": "",
+    "graduationDate": ""
+  },
+  "languages": "",
+  "authorization": {
+    "workStatus": "",
+    "authorizedToWorkInUs": "",
+    "sponsorshipNow": "",
+    "sponsorshipFuture": "",
+    "usCitizen": "",
+    "atLeast18": "",
+    "nonCompete": "",
+    "backgroundCheck": "",
+    "drugTest": "",
+    "securityClearance": "",
+    "professionalLicense": "",
+    "postingCertification": "",
+    "vaccination": "",
+    "reasonableAccommodation": ""
+  },
+  "availability": {
+    "startDate": "",
+    "noticePeriod": "",
+    "salaryExpectation": "",
+    "minimumHourlyRate": "",
+    "remote": "",
+    "hybrid": "",
+    "hybridArea": "",
+    "commute": "",
+    "commuteArea": "",
+    "relocate": "",
+    "travel": "",
+    "easternTime": "",
+    "overtime": "",
+    "openToSchedules": "",
+    "employmentTypes": "",
+    "interviewAvailability": "",
+    "internetSpeed": "",
+    "virtualTraining": "",
+    "remoteWorkspace": "",
+    "hipaa": ""
+  },
+  "voluntary": {
+    "gender": "",
+    "race": "",
+    "hispanicLatino": null,
+    "veteran": "",
+    "protectedVeteran": "",
+    "disability": ""
+  }
+}

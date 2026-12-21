@@ -1,0 +1,369 @@
+/**
+ * The native Indeed application flow.
+ *
+ * Only listings that offer the native "Apply with Indeed" control reach this
+ * module. The flow is: open the apply page, sign in if Indeed asks for it,
+ * answer the employer's questions, upload the supplied résumé unchanged, and
+ * submit.
+ *
+ * Questions are answered from the approved answers first. Anything left over
+ * goes to the OpenAI Responses API. An optional question that still cannot be
+ * answered is left blank; a required one stops this listing and records the
+ * blocker.
+ */
+import type { Session } from '../browser';
+import type { Logger } from '../logger';
+import type { JobDetail } from '../types';
+import type { ApprovedAnswers } from '../answers';
+import { resolveByRule } from '../answers';
+import type { OpenAiClient } from '../openai';
+import { collectFields, clearFieldTags, matchChoice, type FormField } from './questions';
+
+export interface ApplyParams {
+  session: Session;
+  logger: Logger;
+  detail: JobDetail;
+  answers: ApprovedAnswers;
+  facts: Record<string, string>;
+  openai: OpenAiClient;
+  /** Absolute path to the résumé. It is uploaded exactly as it is on disk. */
+  resumePath: string;
+  /** Called when Indeed demands a sign-in before the form appears. */
+  ensureSignedIn: () => Promise<void>;
+}
+
+export interface ApplyOutcome {
+  status: 'applied' | 'uncertain' | 'blocked' | 'failed';
+  reason: string;
+  flags: string[];
+}
+
+const SIGN_IN_WALL = /continue with (google|apple|linkedin)|sign in to continue your application|create an account or sign in/i;
+const SUCCESS = /application (was )?(submitted|sent|received)|thank you for applying|we (have )?received your application|your application has been (submitted|received)|application submitted/i;
+const CAPTCHA = /captcha|verify you are human|unusual traffic|checking your browser/i;
+const ONE_TIME_CODE = /enter the code|verification code|we (have )?sent (you )?(a )?code|one-time code/i;
+
+const ACKNOWLEDGEMENT = /certif|acknowledge|agree|consent|privacy policy|terms of (use|service)|i have read|confirm that/i;
+
+export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
+  const { session, logger, detail } = params;
+  const { page } = session;
+  const flags: string[] = [];
+
+  if (detail.apply.kind !== 'indeed-native') {
+    return { status: 'failed', reason: 'The listing does not offer the native Apply with Indeed button', flags };
+  }
+  if (!detail.apply.href) {
+    return { status: 'failed', reason: 'The Apply with Indeed button has no target', flags };
+  }
+
+  await session.pace();
+  await session.goto(detail.apply.href);
+
+  if (await pageLooksLikeSignIn(page)) {
+    logger.info('Indeed asked for a sign-in before showing the application form');
+    await params.ensureSignedIn();
+    await session.pace();
+    await session.goto(detail.apply.href);
+  }
+
+  const body = await page.innerText('body').catch(() => '');
+  if (CAPTCHA.test(body)) {
+    return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
+  }
+  if (ONE_TIME_CODE.test(body)) {
+    return {
+      status: 'blocked',
+      reason: 'Indeed asked for a one-time code during the application; that step is left for the candidate',
+      flags,
+    };
+  }
+
+  let submitted = false;
+  let blocker: string | null = null;
+
+  for (let step = 0; step < 8; step += 1) {
+    if (await pageLooksLikeSignIn(page)) {
+      logger.info('Indeed asked for a sign-in before showing the application form');
+      await params.ensureSignedIn();
+      await session.pace();
+      await session.goto(detail.apply.href);
+      continue;
+    }
+
+    const fields = await collectFields(page);
+    if (!fields.length) {
+      // Some listings show a first "Apply now" button before the form.
+      const applyNow = page.getByRole('button', { name: /^apply now$/i }).first();
+      if (await applyNow.isVisible().catch(() => false)) {
+        await applyNow.click().catch(() => undefined);
+        await page.waitForTimeout(3000);
+        continue;
+      }
+      break;
+    }
+
+    for (const field of fields) {
+      const result = await answerField(field, params, flags);
+      if (result === 'blocked') {
+        blocker = `A required question could not be answered: "${field.label}"`;
+        break;
+      }
+    }
+
+    if (blocker) break;
+
+    const submit = findSubmitButton(page);
+    if (!submit) {
+      blocker = 'No submit control was found on the application form';
+      break;
+    }
+
+    await submit.scrollIntoViewIfNeeded().catch(() => undefined);
+    await submit.click({ timeout: 20000 }).catch((error) => {
+      blocker = `The submit control could not be used: ${(error as Error).message}`;
+    });
+    if (blocker) break;
+
+    await page.waitForTimeout(5000);
+
+    const after = await page.innerText('body').catch(() => '');
+    if (SUCCESS.test(after)) {
+      submitted = true;
+      break;
+    }
+    if (CAPTCHA.test(after)) {
+      blocker = 'Indeed asked for a CAPTCHA during the application';
+      break;
+    }
+    if (ONE_TIME_CODE.test(after)) {
+      blocker = 'Indeed asked for a one-time code during the application; that step is left for the candidate';
+      break;
+    }
+    if (await pageLooksLikeSignIn(page)) {
+      await params.ensureSignedIn();
+      await session.pace();
+      await session.goto(detail.apply.href);
+      continue;
+    }
+
+    // Another step: keep going, but only if the form changed.
+    const stillHasForm = (await collectFields(page)).length > 0;
+    if (!stillHasForm) {
+      submitted = SUCCESS.test(after);
+      break;
+    }
+  }
+
+  await clearFieldTags(page);
+
+  if (blocker) return { status: 'blocked', reason: blocker, flags };
+  if (submitted) {
+    return { status: 'applied', reason: 'The application was submitted through Indeed', flags };
+  }
+  return {
+    status: 'uncertain',
+    reason: 'The form was filled but the outcome could not be confirmed; it will be checked before any retry',
+    flags,
+  };
+}
+
+/** What to do with one field. */
+async function answerField(field: FormField, params: ApplyParams, flags: string[]): Promise<'filled' | 'skipped' | 'blocked'> {
+  const { session, logger } = params;
+  const locator = field.frame.locator(field.selector).first();
+
+  if (field.kind === 'file') {
+    const accepts = await locator.getAttribute('accept').catch(() => null);
+    if (accepts && !/pdf/i.test(accepts)) {
+      logger.warn(`The upload field does not accept PDFs (accept="${accepts}")`);
+      return 'skipped';
+    }
+    await locator.setInputFiles(params.resumePath).catch((error) => {
+      logger.warn(`The résumé could not be attached: ${(error as Error).message}`);
+    });
+    logger.info('Attached the résumé');
+    return 'filled';
+  }
+
+  // Checkboxes: acknowledgements are ticked so the form can be submitted,
+  // yes/no questions follow the supplied answer.
+  if (field.kind === 'checkbox') {
+    if (ACKNOWLEDGEMENT.test(field.label)) {
+      if (!field.checked) await locator.check().catch(() => undefined);
+      return 'filled';
+    }
+    const answered = await resolveAnswer(field, params, flags);
+    if (answered === null) return field.required ? 'blocked' : 'skipped';
+
+    if (field.members?.length) {
+      // A group of checkboxes stands for one question with several options.
+      const member = pickMember(field.members, answered);
+      if (!member) return field.required ? 'blocked' : 'skipped';
+      for (const option of field.members) {
+        const target = field.frame.locator(option.selector).first();
+        if (option.selector === member.selector) await target.check({ force: true }).catch(() => undefined);
+        else await target.uncheck({ force: true }).catch(() => undefined);
+      }
+      return 'filled';
+    }
+
+    if (/^(yes|true|y)$/i.test(answered.trim())) {
+      await locator.check().catch(() => undefined);
+    } else {
+      await locator.uncheck().catch(() => undefined);
+    }
+    return 'filled';
+  }
+
+  const answered = await resolveAnswer(field, params, flags);
+  if (answered === null) {
+    if (field.required) {
+      flags.push(`required-question-unanswered:${field.label}`);
+      return 'blocked';
+    }
+    return 'skipped';
+  }
+
+  if (field.kind === 'radio' || field.kind === 'select') {
+    const choice = matchChoice(answered, field.options);
+    if (!choice) {
+      if (field.required) {
+        flags.push(`required-choice-unmatched:${field.label}`);
+        return 'blocked';
+      }
+      return 'skipped';
+    }
+    if (field.kind === 'select') {
+      await locator.selectOption({ label: choice }).catch(async () => {
+        await locator.selectOption(choice).catch(() => undefined);
+      });
+    } else if (field.members?.length) {
+      // A radio group: the member whose label matches the answer is the one
+      // that gets selected.
+      const member = pickMember(field.members, choice);
+      if (!member) {
+        if (field.required) {
+          flags.push(`required-choice-unmatched:${field.label}`);
+          return 'blocked';
+        }
+        return 'skipped';
+      }
+      await field.frame.locator(member.selector).first().check({ force: true }).catch(() => undefined);
+    } else {
+      await locator.check({ force: true }).catch(() => undefined);
+    }
+    logger.debug(`Selected "${choice}" for "${field.label}"`);
+    return 'filled';
+  }
+
+  // A numeric field cannot take a prose answer. The candidate's minimum is
+  // "$20 per hour", so a numeric annual minimum is flagged rather than guessed.
+  if (field.kind === 'number') {
+    const numeric = answered.replace(/[^0-9.]/g, '');
+    if (!numeric || /hour|per hour|\$/i.test(answered)) {
+      flags.push(`numeric-pay-field-needs-a-number:${field.label}`);
+      logger.warn(`"${field.label}" wants a number; the supplied answer is "${answered}"`);
+      return field.required ? 'blocked' : 'skipped';
+    }
+    await locator.fill(numeric).catch(() => undefined);
+    return 'filled';
+  }
+
+  await locator.fill(answered).catch((error) => {
+    logger.warn(`"${field.label}" could not be filled: ${(error as Error).message}`);
+  });
+  logger.debug(`Answered "${field.label}"`);
+  return 'filled';
+}
+
+/**
+ * Pick the member of a radio or checkbox group that matches an answer.
+ *
+ * The label has to be a clear match — a loose match would put the wrong
+ * answer on the form.
+ */
+function pickMember(
+  members: Array<{ label: string; selector: string; checked: boolean }>,
+  answer: string,
+): { label: string; selector: string; checked: boolean } | null {
+  const wanted = answer.trim().toLowerCase();
+  const exact = members.find((member) => member.label.trim().toLowerCase() === wanted);
+  if (exact) return exact;
+
+  const matched = members.find((member) => matchChoice(answer, [member.label]) !== null);
+  return matched ?? null;
+}
+
+/**
+ * Resolve a field's answer.
+ *
+ * The approved answers come first; the OpenAI Responses API handles what they
+ * do not cover. `null` means the question could not be answered.
+ */
+async function resolveAnswer(field: FormField, params: ApplyParams, flags: string[]): Promise<string | null> {
+  const question = field.label || field.name;
+  if (!question) return null;
+
+  const rule = resolveByRule(params.answers, question);
+  if (rule) {
+    if (rule.blank) {
+      flags.push(rule.flag ?? 'left-for-the-candidate');
+      return null;
+    }
+    if (rule.value !== null) {
+      // A radio or select may present the answer in its own wording.
+      if ((field.kind === 'radio' || field.kind === 'select') && field.options.length) {
+        const matched = matchChoice(rule.value, field.options);
+        if (matched) return matched;
+      }
+      return rule.value;
+    }
+  }
+
+  if (!params.openai.available) return null;
+
+  const model = await params.openai.answerQuestion(
+    {
+      question,
+      choices: field.options.length ? field.options : undefined,
+      jobTitle: params.detail.title,
+      company: params.detail.company,
+      jobDescription: params.detail.description,
+    },
+    params.facts,
+  );
+
+  if (!model) return null;
+
+  if (model.choice) {
+    const matched = matchChoice(model.choice, field.options);
+    if (matched) return matched;
+  }
+  if (model.answer) {
+    if (model.guessed) flags.push(`guessed-answer:${question}`);
+    return model.answer;
+  }
+  if (!model.supported && field.required) {
+    flags.push(`unanswered-required-question:${question}`);
+  }
+  return null;
+}
+
+/** The control that submits the form. */
+function findSubmitButton(page: import('playwright').Page): import('playwright').Locator | null {
+  const explicit = page.locator('button[type="submit"], input[type="submit"]').first();
+  const byText = page
+    .getByRole('button', { name: /submit application|submit|send application|finish|continue|next/i })
+    .first();
+
+  return explicit.or(byText);
+}
+
+async function pageLooksLikeSignIn(page: import('playwright').Page): Promise<boolean> {
+  const text = await page.innerText('body').catch(() => '');
+  if (!text) return false;
+  if (SIGN_IN_WALL.test(text)) return true;
+  const hasPassword = await page.locator('input[type="password"]').count().catch(() => 0);
+  return hasPassword > 0 && !page.url().includes('account/login');
+}
