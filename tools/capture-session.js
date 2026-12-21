@@ -64,7 +64,12 @@ async function signedIn(page) {
 
   console.log('');
   console.log('A browser window is open.');
-  console.log('Sign in to Indeed in that window — Google is fine, including any two-factor code.');
+  console.log('Sign in to Indeed in that window.');
+  console.log('');
+  console.log('If Google says "this browser or app may not be secure", close that popup and use');
+  console.log('"Sign in with a code instead" on the Indeed page instead. Indeed emails you a code,');
+  console.log('and you type it into the Indeed page.');
+  console.log('');
   console.log('This script saves the session as soon as you are signed in.');
   console.log('');
 
@@ -73,8 +78,12 @@ async function signedIn(page) {
 
   while (Date.now() < deadline && !saved) {
     await page.waitForTimeout(5000);
-    if (await signedIn(page).catch(() => false)) {
-      saved = true;
+    // The sign-in may finish in a popup, so every open page is checked.
+    for (const open of context.pages()) {
+      if (await signedIn(open).catch(() => false)) {
+        saved = true;
+        break;
+      }
     }
   }
 
