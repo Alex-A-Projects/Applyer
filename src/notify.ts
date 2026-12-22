@@ -14,6 +14,22 @@
  */
 import type { Logger } from './logger';
 
+/**
+ * Header values have to be plain ASCII.
+ *
+ * A job title can carry an em dash or a curly quote, and the push service
+ * rejects a header that is not a byte string. The punctuation is flattened
+ * rather than dropped, so the line still reads properly.
+ */
+function asciiOnly(value: string): string {
+  return value
+    .replace(/[—–]/g, '-')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, '...')
+    .replace(/[^\x20-\x7E\n]/g, '');
+}
+
 export class Notifier {
   constructor(
     private readonly url: string | null,
@@ -65,7 +81,12 @@ export class Notifier {
     try {
       const response = await fetch(this.url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'image/png', 'Title': title, 'Message': message },
+        headers: {
+          'Content-Type': 'image/png',
+          'Filename': 'challenge.png',
+          'Title': asciiOnly(title),
+          'Message': asciiOnly(message),
+        },
         body: new Uint8Array(image),
       });
       if (!response.ok) {
