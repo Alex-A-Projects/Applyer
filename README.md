@@ -194,8 +194,9 @@ Everything comes from the environment. `.env.example` lists the variables.
 | `MAX_JOBS_PER_RUN` | `8` | How many listings one run handles. |
 | `REQUEST_DELAY_MS` | `9000` | The pause between navigations. |
 | `POSTED_WITHIN_HOURS` | `24` | The rolling posting-age window. |
-| `HEADLESS` | `true` | Run the browser headless. |
+| `HEADLESS` | `true` | Run the browser headless. `false` puts the browser on screen, and the assistant then waits for the candidate to clear a verification. |
 | `BROWSER_CHANNEL` | `chrome` | The browser to use. Falls back to bundled Chromium. |
+| `PUSH_NOTIFY_URL` | — | A push endpoint (an `ntfy` topic URL, for instance). The candidate is notified when a listing is blocked and needs them. Nothing is sent when it is empty. |
 
 ---
 

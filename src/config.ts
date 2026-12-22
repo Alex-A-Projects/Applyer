@@ -42,6 +42,9 @@ export interface Config {
   answersJson: string | null;
   answersPath: string | null;
 
+  /** A push endpoint for the moments when the candidate has to step in. */
+  pushNotifyUrl: string | null;
+
   stateFile: string;
   reportsDir: string;
   logsDir: string;
@@ -173,6 +176,8 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
     answersPath: env('INDEED_ANSWERS_FILE')
       ? path.resolve(ROOT, env('INDEED_ANSWERS_FILE') as string)
       : path.join(ROOT, 'private', 'application_answers.json'),
+
+    pushNotifyUrl: env('PUSH_NOTIFY_URL') ?? null,
 
     stateFile: path.resolve(ROOT, env('STATE_FILE') ?? 'state/progress.json'),
     reportsDir: path.resolve(ROOT, env('REPORTS_DIR') ?? 'reports'),

@@ -31,6 +31,7 @@ import { applyToJob } from './indeed/apply';
 import { checkApplicationStatus } from './indeed/status';
 import { evaluateListing, evaluateRemote, evaluateTitle } from './filters';
 import { loadResume, type Resume } from './resume';
+import { Notifier } from './notify';
 import type { JobCard, JobStatus, ProgressState, RunSummary } from './types';
 
 export interface RunResult {
@@ -64,6 +65,7 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
 
   const state = new StateStore(config.stateFile);
   const progress: ProgressState = state.load();
+  const notifier = new Notifier(config.pushNotifyUrl, logger);
 
   // A caller that keeps the session open — the watch mode — hands one in.
   const ownsSession = !existingSession;
@@ -219,6 +221,10 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
     if (searchesRun === 0 && searchesBlocked > 0) {
       progress.consecutiveBlocks += 1;
       summary.notes.push('Indeed refused every search, so this pass found nothing');
+      void notifier.push(
+        'Indeed is refusing this session',
+        'Every search was refused. Capture a fresh session with tools/capture-session.js.',
+      );
       await finish(session, progress, summary, config, state, logger, ownsSession);
       return { summary, exitCode: 4 };
     }
@@ -246,6 +252,7 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
         await handleCandidate({
           session,
           logger,
+          notifier,
           progress,
           summary,
           config,
@@ -298,6 +305,7 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
 interface HandleParams {
   session: Session;
   logger: Logger;
+  notifier: Notifier;
   progress: ProgressState;
   summary: RunSummary;
   config: Config;
@@ -312,7 +320,7 @@ interface HandleParams {
 
 /** Process one listing from the queue. */
 async function handleCandidate(params: HandleParams): Promise<JobStatus> {
-  const { session, logger, progress, summary, config, openai, resume, answers, facts, card, searchLocation } = params;
+  const { session, logger, notifier, progress, summary, config, openai, resume, answers, facts, card, searchLocation } = params;
 
   const record = (
     status: JobStatus,
@@ -335,7 +343,12 @@ async function handleCandidate(params: HandleParams): Promise<JobStatus> {
     if (status === 'skipped') summary.skipped += 1;
     if (status === 'applied') summary.applied += 1;
     if (status === 'uncertain') summary.uncertain += 1;
-    if (status === 'blocked') summary.blocked += 1;
+    if (status === 'blocked') {
+      summary.blocked += 1;
+      // A blocker is the one thing the candidate has to act on, so it is the
+      // one thing worth a push.
+      void notifier.push('Indeed needs you', `${card.title} at ${card.company}: ${reason}`);
+    }
     if (status === 'failed') summary.failed += 1;
     return status;
   };
