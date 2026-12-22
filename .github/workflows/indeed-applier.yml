@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 50
 
     env:
-      NODE_ENV: production
       HEADLESS: 'true'
       LOG_LEVEL: info
 
@@ -45,7 +44,9 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        # The TypeScript compiler is a dev dependency, so dev dependencies are
+        # always installed — NODE_ENV=production would skip them.
+        run: npm ci --include=dev
 
       - name: Build
         run: npm run build
