@@ -50,14 +50,24 @@ async function signedIn(context) {
   for (const page of context.pages()) {
     const signedOut = await page
       .evaluate(() => {
+        // Indeed's sign-in wall lives on secure.indeed.com/auth and has no
+        // "Sign in" button at all, so the address and the wording are checked
+        // too. Otherwise a wall looks like a signed-in account.
+        const url = location.href;
+        const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ');
+
+        if (/\/auth(\?|$|\/)/i.test(url) || /signin/i.test(url)) return true;
+        if (/create an account or sign in/i.test(text)) return true;
+        if (/ready to take the next step/i.test(text)) return true;
+
         const links = Array.from(document.querySelectorAll('a,button'));
         const hasSignIn = links.some((element) => {
-          const text = (element.textContent ?? '').trim().toLowerCase();
-          return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
+          const label = (element.textContent ?? '').trim().toLowerCase();
+          return (label === 'sign in' || label === 'log in') && !/company|employer/i.test(label);
         });
         if (hasSignIn) return true;
-        const text = (document.body?.innerText ?? '').toLowerCase();
-        return /my jobs|saved jobs|job alerts|applications/.test(text);
+
+        return !/my jobs|saved jobs|job alerts|applications/i.test(text);
       })
       .catch(() => true);
     if (!signedOut) return true;
