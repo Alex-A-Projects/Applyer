@@ -15,6 +15,7 @@ import type { Browser, BrowserContext, Page } from 'playwright';
 
 import type { Config } from './config';
 import type { Logger } from './logger';
+import { Notifier } from './notify';
 
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
@@ -223,6 +224,12 @@ export class Session {
 
     this.logger.warn(
       'Indeed is showing a verification. Complete it in the browser window — this assistant waits for you.',
+    );
+    // The candidate may not be at the machine, so they are told that a
+    // challenge is waiting for them.
+    void new Notifier(this.config.pushNotifyUrl, this.logger).push(
+      'Indeed is showing a challenge',
+      'Complete it in the browser window — the assistant waits up to two minutes.',
     );
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
