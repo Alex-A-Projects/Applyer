@@ -1104,6 +1104,66 @@
       "firstSeenAt": "2026-12-21T22:50:12.797Z",
       "lastSeenAt": "2026-12-21T22:50:12.797Z",
       "attempts": 1
+    },
+    "7b05abfb42df5944": {
+      "jobId": "7b05abfb42df5944",
+      "url": "https://www.indeed.com/viewjob?jk=7b05abfb42df5944",
+      "title": "Application Support Engineer - Remote",
+      "company": "Randall Reilly Talent, LLC",
+      "status": "skipped",
+      "reason": "Engineer and Engineering titles are excluded",
+      "skipCode": "engineer-title",
+      "firstSeenAt": "2026-12-22T01:34:36.802Z",
+      "lastSeenAt": "2026-12-22T01:34:36.802Z",
+      "attempts": 1
+    },
+    "ac0eacce7f9965c3": {
+      "jobId": "ac0eacce7f9965c3",
+      "url": "https://www.indeed.com/viewjob?jk=ac0eacce7f9965c3",
+      "title": "Support Consultant – Data Integration (m/f/d)",
+      "company": "mSE PointOut Holding GmbH",
+      "status": "skipped",
+      "reason": "Title \"Support Consultant – Data Integration (m/f/d)\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-22T01:34:36.803Z",
+      "lastSeenAt": "2026-12-22T01:34:36.803Z",
+      "attempts": 1
+    },
+    "9a17d7f1c1987b3c": {
+      "jobId": "9a17d7f1c1987b3c",
+      "url": "https://www.indeed.com/viewjob?jk=9a17d7f1c1987b3c",
+      "title": "Bilingual Call Center Representative",
+      "company": "F.H. Cann & Associates",
+      "status": "skipped",
+      "reason": "Title \"Bilingual Call Center Representative\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-22T01:34:36.804Z",
+      "lastSeenAt": "2026-12-22T01:34:36.804Z",
+      "attempts": 1
+    },
+    "832d9db8fbbb82f8": {
+      "jobId": "832d9db8fbbb82f8",
+      "url": "https://www.indeed.com/viewjob?jk=832d9db8fbbb82f8",
+      "title": "CTMS Application Analyst II",
+      "company": "Mass General Brigham Incorporated",
+      "status": "skipped",
+      "reason": "Title \"Nice-to-Have Qualifications\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-22T01:34:53.294Z",
+      "lastSeenAt": "2026-12-22T01:34:53.294Z",
+      "attempts": 1
+    },
+    "f742a4191fbcfbf5": {
+      "jobId": "f742a4191fbcfbf5",
+      "url": "https://www.indeed.com/viewjob?jk=f742a4191fbcfbf5",
+      "title": "Support Specialist",
+      "company": "Plaid",
+      "status": "skipped",
+      "reason": "Title \"Location\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-22T03:07:56.573Z",
+      "lastSeenAt": "2026-12-22T03:07:56.573Z",
+      "attempts": 1
     }
   },
   "seenUrls": [
@@ -1198,37 +1258,29 @@
     "https://www.indeed.com/viewjob?jk=9d93955dcf88a072",
     "https://www.indeed.com/viewjob?jk=8b5521f45f7bd11c",
     "https://www.indeed.com/viewjob?jk=0a9f4575dacc8ee3",
-    "https://www.indeed.com/viewjob?jk=4ba9726a06057b18"
+    "https://www.indeed.com/viewjob?jk=4ba9726a06057b18",
+    "https://www.indeed.com/viewjob?jk=7b05abfb42df5944",
+    "https://www.indeed.com/viewjob?jk=ac0eacce7f9965c3",
+    "https://www.indeed.com/viewjob?jk=9a17d7f1c1987b3c",
+    "https://www.indeed.com/viewjob?jk=832d9db8fbbb82f8",
+    "https://www.indeed.com/viewjob?jk=f742a4191fbcfbf5"
   ],
-  "queue": [
-    {
-      "jobId": "832d9db8fbbb82f8",
-      "url": "https://www.indeed.com/viewjob?jk=832d9db8fbbb82f8",
-      "title": "CTMS Application Analyst II",
-      "company": "Mass General Brigham Incorporated",
-      "location": "Remote in Somerville, MA 02145",
-      "ageText": null,
-      "sourceQuery": "application support analyst",
-      "searchLocation": "United States",
-      "discoveredAt": "2026-12-21T22:49:29.773Z",
-      "attempts": 0
-    }
-  ],
+  "queue": [],
   "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-21T22:51:43.715Z",
+  "lastRunAt": "2026-12-22T03:07:56.579Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-21T22:47:53.783Z",
-    "mode": "loop",
-    "searched": 80,
-    "considered": 0,
-    "skipped": 3,
+    "startedAt": "2026-12-22T03:06:46.505Z",
+    "mode": "once",
+    "searched": 8,
+    "considered": 1,
+    "skipped": 1,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
     "failed": 0,
     "notes": [
-      "The run stopped: page.waitForTimeout: Target page, context or browser has been closed"
+      "OPENAI_API_KEY is not set; unanswered questions will be left blank"
     ],
-    "finishedAt": "2026-12-21T22:51:43.715Z"
+    "finishedAt": "2026-12-22T03:07:56.579Z"
   }
 }

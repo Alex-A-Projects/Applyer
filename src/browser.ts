@@ -55,6 +55,12 @@ export class Session {
   /** The signed-in context, seeded from the saved session. */
   private authContext: BrowserContext | null = null;
 
+  /** The context used for the public pages. */
+  private publicContext: BrowserContext | null = null;
+
+  /** The signed-in state, kept so it can be saved after the context closes. */
+  private lastAuthState: string | null = null;
+
   constructor(
     readonly browser: Browser,
     /** The context in use. It is replaced for every navigation. */
@@ -106,6 +112,16 @@ export class Session {
    */
   private async useContext(auth: boolean): Promise<void> {
     if (auth) {
+      // Keep the state of the session that is about to be closed, so the next
+      // run can pick it up even though the context is gone.
+      if (this.authContext) {
+        await this.authContext
+          .storageState()
+          .then((state) => {
+            this.lastAuthState = JSON.stringify(state);
+          })
+          .catch(() => undefined);
+      }
       await this.authContext?.close().catch(() => undefined);
       const options = this.contextOptions();
       if (this.storageState) options.storageState = this.storageState;
@@ -116,8 +132,12 @@ export class Session {
       return;
     }
 
-    await this.context.close().catch(() => undefined);
-    this.context = await this.browser.newContext(this.contextOptions());
+    // Only the public context is replaced. Closing this.context would also
+    // close the signed-in one, because both point at the same context after
+    // an account page has been opened.
+    await this.publicContext?.close().catch(() => undefined);
+    this.publicContext = await this.browser.newContext(this.contextOptions());
+    this.context = this.publicContext;
     this.page = await this.context.newPage();
     this.applyPageDefaults();
   }
@@ -226,12 +246,15 @@ export class Session {
 
   /** Save the signed-in session so the next run can reuse it. */
   async persistSession(): Promise<void> {
-    // Only the signed-in context carries the session worth saving.
-    const source = this.authContext ?? this.context;
     try {
       fs.mkdirSync(this.config.runtimeDir, { recursive: true });
       const file = path.join(this.config.runtimeDir, 'session.json');
-      await source.storageState({ path: file });
+      if (this.lastAuthState) {
+        fs.writeFileSync(file, this.lastAuthState, 'utf8');
+      } else {
+        const source = this.authContext ?? this.context;
+        await source.storageState({ path: file });
+      }
       this.logger.debug('Session state saved for the next run');
     } catch (error) {
       this.logger.warn(`Could not save the session state: ${(error as Error).message}`);
@@ -239,7 +262,7 @@ export class Session {
   }
 
   async close(): Promise<void> {
-    await this.context.close().catch(() => undefined);
+    await this.publicContext?.close().catch(() => undefined);
     await this.authContext?.close().catch(() => undefined);
     await this.browser.close().catch(() => undefined);
   }

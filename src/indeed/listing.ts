@@ -155,10 +155,13 @@ export async function openListing(
       };
     });
 
-    const title =
-      textOf(scope.querySelector('h1')) ||
-      textOf(scope.querySelector('h2')) ||
-      textOf(document.querySelector('[data-testid*="jobTitle"]'));
+    // The detail panel also contains section headings like "Location", so its
+    // headings are not a reliable source for the title. The search result
+    // card carries the listing's actual title.
+    const panelTitle =
+      textOf(scope.querySelector('[data-testid*="jobTitle"]')) ||
+      textOf(scope.querySelector('h1'));
+    const title = panelTitle && panelTitle.length > 3 ? panelTitle : '';
 
     const company =
       textOf(scope.querySelector('[data-testid*="companyName"]')) ||
@@ -185,7 +188,7 @@ export async function openListing(
 
   return {
     jobId: card.jobId,
-    title: raw.title || card.title,
+    title: card.title || raw.title,
     company: raw.company || card.company,
     location: raw.jobLocation || card.location,
     description: raw.description,

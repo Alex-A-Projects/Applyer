@@ -15,6 +15,12 @@ private/
 .env.*
 !.env.example
 
+# Recorded browser sessions of the apply flow. These contain whatever was
+# typed into the form, so they stay out of the repository.
+recorded-apply.js
+recorded-*.js
+recordings/
+
 # Durable progress checkpoint. Tracked on purpose: it is what makes the
 # scheduled run resume instead of re-applying. It holds job IDs and statuses
 # only — never the API key, the résumé, or the personal answers.

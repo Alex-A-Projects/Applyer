@@ -287,7 +287,9 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
     } catch {
       /* the previous checkpoint stays valid */
     }
-    if (session) await session.close().catch(() => undefined);
+    // Only close a session this run opened. A shared one — the watch mode —
+    // has to survive a failed pass, or every later pass dies on a dead browser.
+    if (session && ownsSession) await session.close().catch(() => undefined);
     await logger.close();
     return { summary, exitCode: 1 };
   }
