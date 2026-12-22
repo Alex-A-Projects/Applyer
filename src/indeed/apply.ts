@@ -71,6 +71,9 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     if (popup) {
       logger.debug('The application opened in a popup');
       form = popup;
+      // The application is what the candidate has to look at when Indeed
+      // asks them for a check, so it is brought to the front.
+      await form.bringToFront().catch(() => undefined);
       await form.waitForLoadState('domcontentloaded').catch(() => undefined);
     }
   } else if (detail.apply.href) {
