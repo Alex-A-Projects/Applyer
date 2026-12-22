@@ -45,23 +45,32 @@ const B64 = path.join(ROOT, 'runtime', 'storage-state.b64');
   const hasSessionCookie = cookies.some((cookie) => /^(SURF|JSESSIONID|sp|g_state)$/.test(cookie.name));
 
   const state = await page.evaluate(() => {
+    const url = location.href;
+    const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ');
     const links = Array.from(document.querySelectorAll('a,button'));
     const hasSignIn = links.some((element) => {
-      const text = (element.textContent ?? '').trim().toLowerCase();
-      return (text === 'sign in' || text === 'log in') && !/company|employer/i.test(text);
+      const label = (element.textContent ?? '').trim().toLowerCase();
+      return (label === 'sign in' || label === 'log in') && !/company|employer/i.test(label);
     });
-    const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 220);
-    return { hasSignIn, text };
+    // Indeed's sign-in wall lives on secure.indeed.com/auth and has no
+    // "Sign in" control at all, so the address and the wording are checked too.
+    const onWall =
+      /\/auth(\?|$|\/)/i.test(url) ||
+      /create an account or sign in/i.test(text) ||
+      /ready to take the next step/i.test(text);
+    return { hasSignIn, onWall, url, text: text.slice(0, 220) };
   });
 
   await browser.close();
 
   console.log(`HTTP status: ${response ? response.status() : 'no response'}`);
   console.log(`Session cookie present: ${hasSessionCookie ? 'yes' : 'no'}`);
+  console.log(`Sign-in wall:            ${state.onWall ? 'yes' : 'no'}`);
   console.log(`Sign-in control shown:   ${state.hasSignIn ? 'yes' : 'no'}`);
+  console.log(`Final URL: ${state.url.slice(0, 110)}`);
   console.log(`Page says: ${state.text}`);
 
-  const signedIn = hasSessionCookie && !state.hasSignIn;
+  const signedIn = hasSessionCookie && !state.hasSignIn && !state.onWall;
   console.log('');
   console.log(signedIn ? 'SIGNED IN — the saved session works.' : 'NOT SIGNED IN — capture the session again.');
   process.exit(signedIn ? 0 : 1);
