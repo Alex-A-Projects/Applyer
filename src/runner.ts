@@ -271,6 +271,12 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
           progress.consecutiveBlocks += 1;
           summary.notes.push(`Indeed refused a listing: ${error.message}`);
           logger.error(`Indeed refused a listing: ${error.message}`);
+          // Indeed refused this listing, which is the candidate's cue to
+          // recapture the session.
+          void notifier.push(
+            'Indeed is refusing the listings',
+            `${card.title} at ${card.company}: ${(error as Error).message}\n${card.url}`,
+          );
         } else {
           throw error;
         }
@@ -346,8 +352,12 @@ async function handleCandidate(params: HandleParams): Promise<JobStatus> {
     if (status === 'blocked') {
       summary.blocked += 1;
       // A blocker is the one thing the candidate has to act on, so it is the
-      // one thing worth a push.
-      void notifier.push('Indeed needs you', `${card.title} at ${card.company}: ${reason}`);
+      // one thing worth a push. The listing's address is included so the
+      // candidate can open it on their phone.
+      void notifier.push(
+        'Indeed needs you',
+        `${card.title} at ${card.company}: ${reason}\n${card.url}`,
+      );
     }
     if (status === 'failed') summary.failed += 1;
     return status;

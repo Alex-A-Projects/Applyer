@@ -77,6 +77,9 @@ jobs:
           # A saved session, captured once by hand. It is enough on its own and
           # avoids a sign-in every run.
           INDEED_STORAGE_STATE_B64: ${{ secrets.INDEED_STORAGE_STATE_B64 }}
+          # A push endpoint, so a challenge that needs the candidate reaches
+          # their phone while the scheduled run is going.
+          PUSH_NOTIFY_URL: ${{ secrets.PUSH_NOTIFY_URL }}
           # The approved answers.
           INDEED_ANSWERS_JSON: ${{ secrets.INDEED_ANSWERS_JSON }}
           # The résumé. One secret when it is small enough, otherwise the
