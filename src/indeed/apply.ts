@@ -13,6 +13,7 @@
  */
 import type { Session } from '../browser';
 import type { Logger } from '../logger';
+import type { Notifier } from '../notify';
 import type { JobDetail } from '../types';
 import type { ApprovedAnswers } from '../answers';
 import { resolveByRule } from '../answers';
@@ -22,6 +23,8 @@ import { collectFields, clearFieldTags, matchChoice, type FormField } from './qu
 export interface ApplyParams {
   session: Session;
   logger: Logger;
+  /** Used to send the candidate a picture of a challenge. */
+  notifier: Notifier;
   detail: JobDetail;
   answers: ApprovedAnswers;
   facts: Record<string, string>;
@@ -105,12 +108,14 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   if (CAPTCHA.test(body)) {
     // A challenge belongs to the candidate. When the browser is on screen the
     // run waits for the person to clear it and then carries on; a headless
-    // run records the blocker and moves to the next listing.
+    // run sends the candidate a picture of it and moves to the next listing.
     if (!(await session.waitForChallengeToClearOn(form))) {
+      await sendChallengePicture(form, params, flags);
       return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
     }
     body = await form.innerText('body').catch(() => '');
     if (CAPTCHA.test(body)) {
+      await sendChallengePicture(form, params, flags);
       return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
     }
   }
@@ -209,6 +214,7 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
       if (await session.waitForChallengeToClearOn(form)) {
         continue;
       }
+      await sendChallengePicture(form, params, flags);
       blocker = 'Indeed asked for a CAPTCHA during the application';
       break;
     }
@@ -242,6 +248,31 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     reason: 'The form was filled but the outcome could not be confirmed; it will be checked before any retry',
     flags,
   };
+}
+
+/**
+ * Send the candidate a picture of the challenge.
+ *
+ * A challenge belongs to the candidate, and on a headless runner they cannot
+ * see the browser at all. So the page is captured and pushed to them: they
+ * see what Indeed is asking for on their phone, and they apply to that
+ * listing by hand.
+ */
+async function sendChallengePicture(form: import('playwright').Page, params: ApplyParams, flags: string[]): Promise<void> {
+  const { session, logger, notifier, detail } = params;
+
+  const picture = await form.screenshot({ type: 'png' }).catch(() => null);
+  if (!picture) {
+    logger.warn('The challenge page could not be captured');
+    return;
+  }
+
+  flags.push('A picture of the challenge was sent to the candidate');
+  await notifier.pushWithImage(
+    'Indeed needs you',
+    `${detail.title} at ${detail.company}: Indeed asked for a CAPTCHA during the application.\n${detail.url}\nOpen the listing to apply by hand.`,
+    picture,
+  );
 }
 
 /** What to do with one field. */

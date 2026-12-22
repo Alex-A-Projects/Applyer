@@ -49,4 +49,32 @@ export class Notifier {
       this.logger.warn(`The push notification could not be sent: ${(error as Error).message}`);
     }
   }
+
+  /**
+   * Send one notification with a picture of the page that is asking for the
+   * candidate's attention — the challenge itself, so they can see it on their
+   * phone.
+   *
+   * The picture is uploaded to the same endpoint as the message.
+   *
+   * @param image a PNG of the page.
+   */
+  async pushWithImage(title: string, message: string, image: Buffer): Promise<void> {
+    if (!this.url) return;
+
+    try {
+      const response = await fetch(this.url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/png', 'Title': title, 'Message': message },
+        body: new Uint8Array(image),
+      });
+      if (!response.ok) {
+        this.logger.warn(`The challenge picture was refused (${response.status})`);
+        return;
+      }
+      this.logger.info(`The candidate was notified with a picture: ${title}`);
+    } catch (error) {
+      this.logger.warn(`The challenge picture could not be sent: ${(error as Error).message}`);
+    }
+  }
 }
