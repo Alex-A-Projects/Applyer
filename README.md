@@ -91,14 +91,14 @@ Go to **Settings → Secrets and variables → Actions** and add:
 | Secret | Required | What it holds |
 |---|---|---|
 | `OPENAI_API_KEY` | yes | The OpenAI key used to answer questions the approved answers do not cover. |
-| `INDEED_EMAIL` | yes | The Indeed account the applications are made from. |
-| `INDEED_PASSWORD` | yes | That account's password. |
+| `INDEED_EMAIL` | yes, unless a saved session is set | The Indeed account the applications are made from. |
+| `INDEED_PASSWORD` | yes, unless a saved session is set | That account's password. |
 | `INDEED_ANSWERS_JSON` | yes | The whole of `private/application_answers.json`, as one JSON value. |
 | `RESUME_PDF_BASE64_PART_1` … `_8` | yes, unless the single secret below is used | The résumé, as base64, split into chunks. |
 | `RESUME_PDF_BASE64` | no | The résumé as one base64 value — only works while the PDF is under about 36 KB. |
 | `RESUME_PDF_URL` | no | A private URL to fetch the résumé from, when it is hosted somewhere private. |
 | `RESUME_PDF_URL_TOKEN` | no | Bearer token for that URL. |
-| `INDEED_STORAGE_STATE_B64` | no | A saved Indeed session, as base64 Playwright `storageState` JSON. Saves a sign-in per run. |
+| `INDEED_STORAGE_STATE_B64` | no — but it replaces the email and password secrets | A saved Indeed session, as base64 Playwright `storageState` JSON. Saves a sign-in per run. |
 
 Print the values to paste:
 

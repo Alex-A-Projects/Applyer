@@ -74,6 +74,9 @@ jobs:
           # The Indeed account the applications are made from.
           INDEED_EMAIL: ${{ secrets.INDEED_EMAIL }}
           INDEED_PASSWORD: ${{ secrets.INDEED_PASSWORD }}
+          # A saved session, captured once by hand. It is enough on its own and
+          # avoids a sign-in every run.
+          INDEED_STORAGE_STATE_B64: ${{ secrets.INDEED_STORAGE_STATE_B64 }}
           # The approved answers.
           INDEED_ANSWERS_JSON: ${{ secrets.INDEED_ANSWERS_JSON }}
           # The résumé. One secret when it is small enough, otherwise the
@@ -90,8 +93,9 @@ jobs:
         run: |
           missing=()
           [ -n "$OPENAI_API_KEY" ] || missing+=("OPENAI_API_KEY")
-          [ -n "$INDEED_EMAIL" ] || missing+=("INDEED_EMAIL")
-          [ -n "$INDEED_PASSWORD" ] || missing+=("INDEED_PASSWORD")
+          if [ -z "$INDEED_STORAGE_STATE_B64" ] && { [ -z "$INDEED_EMAIL" ] || [ -z "$INDEED_PASSWORD" ]; }; then
+            missing+=("INDEED_STORAGE_STATE_B64 (or INDEED_EMAIL and INDEED_PASSWORD)")
+          fi
           [ -n "$INDEED_ANSWERS_JSON" ] || missing+=("INDEED_ANSWERS_JSON")
           [ -n "$RESUME_PDF_BASE64" ] || [ -n "$RESUME_PDF_BASE64_PART_1" ] || missing+=("RESUME_PDF_BASE64_PART_1")
           if [ ${#missing[@]} -gt 0 ]; then
