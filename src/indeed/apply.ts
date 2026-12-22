@@ -98,9 +98,18 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     await session.goto(detail.apply.href ?? '', { auth: true });
   }
 
-  const body = await form.innerText('body').catch(() => '');
+  let body = await form.innerText('body').catch(() => '');
   if (CAPTCHA.test(body)) {
-    return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
+    // A challenge belongs to the candidate. When the browser is on screen the
+    // run waits for the person to clear it and then carries on; a headless
+    // run records the blocker and moves to the next listing.
+    if (!(await session.waitForChallengeToClearOn(form))) {
+      return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
+    }
+    body = await form.innerText('body').catch(() => '');
+    if (CAPTCHA.test(body)) {
+      return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
+    }
   }
   if (ONE_TIME_CODE.test(body)) {
     return {
@@ -168,11 +177,35 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     await form.waitForTimeout(5000);
 
     const after = await form.innerText('body').catch(() => '');
+    if (!SUCCESS.test(after)) {
+      // What Indeed says after the submit click is what tells us whether the
+      // application went through or was held up, so it is worth seeing.
+      const seen = after.replace(/\s+/g, ' ').trim().slice(0, 300);
+      logger.info(`After the submit click, the page says: "${seen}"`);
+    }
     if (SUCCESS.test(after)) {
       submitted = true;
       break;
     }
+    if (!submitted) {
+      // Some confirmations open in a new tab of the application window rather
+      // than in the popup itself.
+      for (const candidate of session.context.pages()) {
+        if (candidate === form) continue;
+        const text = await candidate.innerText('body').catch(() => '');
+        if (text && SUCCESS.test(text)) {
+          submitted = true;
+          break;
+        }
+      }
+      if (submitted) break;
+    }
     if (CAPTCHA.test(after)) {
+      // The candidate clears the challenge by hand and the assistant waits for
+      // it; the form is then filled and submitted as usual.
+      if (await session.waitForChallengeToClearOn(form)) {
+        continue;
+      }
       blocker = 'Indeed asked for a CAPTCHA during the application';
       break;
     }

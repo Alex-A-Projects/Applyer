@@ -209,6 +209,16 @@ export class Session {
    * @returns true when the challenge cleared.
    */
   async waitForChallengeToClear(timeoutMs = 120000): Promise<boolean> {
+    return this.waitForChallengeToClearOn(this.page, timeoutMs);
+  }
+
+  /**
+   * The same wait, on any page of this session — the application popup, for
+   * instance, which is not the session's main page.
+   *
+   * @returns true when the challenge cleared.
+   */
+  async waitForChallengeToClearOn(page: Page, timeoutMs = 120000): Promise<boolean> {
     if (this.config.headless) return false;
 
     this.logger.warn(
@@ -216,18 +226,23 @@ export class Session {
     );
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      await this.page.waitForTimeout(2000);
-      if (!(await this.isChallenged())) return true;
+      await page.waitForTimeout(2000);
+      if (!(await this.isChallenged(page))) return true;
     }
     return false;
   }
 
+  /** Is the browser on screen? A visible browser has somebody who can clear a challenge. */
+  get isVisible(): boolean {
+    return !this.config.headless;
+  }
+
   /** Is Indeed showing a verification page instead of the page we asked for? */
-  async isChallenged(): Promise<boolean> {
-    const title = await this.page.title().catch(() => '');
+  async isChallenged(page: Page = this.page): Promise<boolean> {
+    const title = await page.title().catch(() => '');
     if (/additional verification required|security check|just a moment/i.test(title)) return true;
 
-    const text = await this.page.innerText('body').catch(() => '');
+    const text = await page.innerText('body').catch(() => '');
     if (!text) return false;
 
     const strong = STRONG_BLOCK_PATTERNS.find((pattern) => pattern.test(text));
@@ -236,7 +251,7 @@ export class Session {
     if (text.length < SHORT_PAGE_LENGTH) {
       // A sign-in page is short too. It is handled by the sign-in flow, not
       // treated as a block.
-      const asksForPassword = (await this.page.locator('input[type="password"]').count().catch(() => 0)) > 0;
+      const asksForPassword = (await page.locator('input[type="password"]').count().catch(() => 0)) > 0;
       if (!asksForPassword) {
         return Boolean(WEAK_BLOCK_PATTERNS.find((pattern) => pattern.test(text)));
       }
