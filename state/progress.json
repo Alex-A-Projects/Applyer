@@ -1164,6 +1164,18 @@
       "firstSeenAt": "2026-12-22T03:07:56.573Z",
       "lastSeenAt": "2026-12-22T03:07:56.573Z",
       "attempts": 1
+    },
+    "02ebdfa2f96f829e": {
+      "jobId": "02ebdfa2f96f829e",
+      "url": "https://www.indeed.com/viewjob?jk=02ebdfa2f96f829e",
+      "title": "Senior Technical Leader",
+      "company": "Experis",
+      "status": "skipped",
+      "reason": "Title \"Senior Technical Leader\" is not an Application Support role",
+      "skipCode": "title-not-a-match",
+      "firstSeenAt": "2026-12-22T04:35:23.218Z",
+      "lastSeenAt": "2026-12-22T04:35:23.218Z",
+      "attempts": 1
     }
   },
   "seenUrls": [
@@ -1263,24 +1275,26 @@
     "https://www.indeed.com/viewjob?jk=ac0eacce7f9965c3",
     "https://www.indeed.com/viewjob?jk=9a17d7f1c1987b3c",
     "https://www.indeed.com/viewjob?jk=832d9db8fbbb82f8",
-    "https://www.indeed.com/viewjob?jk=f742a4191fbcfbf5"
+    "https://www.indeed.com/viewjob?jk=f742a4191fbcfbf5",
+    "https://www.indeed.com/viewjob?jk=02ebdfa2f96f829e"
   ],
   "queue": [],
   "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-22T03:45:36.357Z",
+  "lastRunAt": "2026-12-22T04:35:23.218Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-22T03:44:38.732Z",
+    "startedAt": "2026-12-22T04:34:27.722Z",
     "mode": "once",
-    "searched": 8,
+    "searched": 9,
     "considered": 0,
-    "skipped": 0,
+    "skipped": 1,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
     "failed": 0,
     "notes": [
-      "OPENAI_API_KEY is not set; unanswered questions will be left blank"
+      "OPENAI_API_KEY is not set; unanswered questions will be left blank",
+      "No signed-in Indeed session is available, so the assistant can search but not apply. Capture one with tools/capture-session.js, or set INDEED_EMAIL and INDEED_PASSWORD."
     ],
-    "finishedAt": "2026-12-22T03:45:36.357Z"
+    "finishedAt": "2026-12-22T04:35:23.218Z"
   }
 }
