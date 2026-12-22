@@ -422,6 +422,7 @@ async function handleCandidate(params: HandleParams): Promise<JobStatus> {
     ensureSignedIn: async () => {
       const auth = await ensureSignedIn(session, config, logger);
       if (!auth.signedIn) throw new AuthError(auth.reason ?? 'Not signed in', 'credentials');
+      return auth.signedIn;
     },
   });
 

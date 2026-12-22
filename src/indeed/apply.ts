@@ -28,8 +28,12 @@ export interface ApplyParams {
   openai: OpenAiClient;
   /** Absolute path to the résumé. It is uploaded exactly as it is on disk. */
   resumePath: string;
-  /** Called when Indeed demands a sign-in before the form appears. */
-  ensureSignedIn: () => Promise<void>;
+  /**
+   * Called when Indeed demands a sign-in before the form appears.
+   *
+   * @returns true when the session is signed in afterwards.
+   */
+  ensureSignedIn: () => Promise<boolean>;
 }
 
 export interface ApplyOutcome {
@@ -52,21 +56,49 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   if (detail.apply.kind !== 'indeed-native') {
     return { status: 'failed', reason: 'The listing does not offer the native Apply with Indeed button', flags };
   }
-  if (!detail.apply.href) {
+
+  // The Apply with Indeed button opens the application in a popup, so the
+  // button is clicked rather than the link followed.
+  const button = session.page.getByTestId('viewjob-indeed-apply').first();
+  let form = session.page;
+
+  if (await button.count().catch(() => 0)) {
+    const popupPromise = session.context.waitForEvent('page', { timeout: 20000 }).catch(() => null);
+    await button.click({ timeout: 20000 }).catch((error) => {
+      logger.warn(`The Apply with Indeed button could not be clicked: ${(error as Error).message}`);
+    });
+    const popup = await popupPromise;
+    if (popup) {
+      logger.debug('The application opened in a popup');
+      form = popup;
+      await form.waitForLoadState('domcontentloaded').catch(() => undefined);
+    }
+  } else if (detail.apply.href) {
+    await session.pace();
+    await session.goto(detail.apply.href ?? '', { auth: true });
+  } else {
     return { status: 'failed', reason: 'The Apply with Indeed button has no target', flags };
   }
 
-  await session.pace();
-  await session.goto(detail.apply.href, { auth: true });
+  await form.waitForTimeout(4000);
 
-  if (await pageLooksLikeSignIn(session.page)) {
+  if (await pageLooksLikeSignIn(form)) {
     logger.info('Indeed asked for a sign-in before showing the application form');
-    await params.ensureSignedIn();
+    const signedIn = await params.ensureSignedIn();
+    if (!signedIn) {
+      return {
+        status: 'blocked',
+        reason:
+          'Indeed needs a sign-in before the application form, and the saved session is not signed in. ' +
+          'Capture a fresh session with tools/capture-session.js.',
+        flags,
+      };
+    }
     await session.pace();
-    await session.goto(detail.apply.href, { auth: true });
+    await session.goto(detail.apply.href ?? '', { auth: true });
   }
 
-  const body = await session.page.innerText('body').catch(() => '');
+  const body = await form.innerText('body').catch(() => '');
   if (CAPTCHA.test(body)) {
     return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
   }
@@ -82,21 +114,21 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   let blocker: string | null = null;
 
   for (let step = 0; step < 8; step += 1) {
-    if (await pageLooksLikeSignIn(session.page)) {
+    if (await pageLooksLikeSignIn(form)) {
       logger.info('Indeed asked for a sign-in before showing the application form');
       await params.ensureSignedIn();
       await session.pace();
-      await session.goto(detail.apply.href, { auth: true });
+      await session.goto(detail.apply.href ?? '', { auth: true });
       continue;
     }
 
-    const fields = await collectFields(session.page);
+    const fields = await collectFields(form);
     if (!fields.length) {
       // Some listings show a first "Apply now" button before the form.
-      const applyNow = session.page.getByRole('button', { name: /^apply now$/i }).first();
+      const applyNow = form.getByRole('button', { name: /^apply now$/i }).first();
       if (await applyNow.isVisible().catch(() => false)) {
         await applyNow.click().catch(() => undefined);
-        await session.page.waitForTimeout(3000);
+        await form.waitForTimeout(3000);
         continue;
       }
       break;
@@ -112,7 +144,7 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
 
     if (blocker) break;
 
-    const submit = findSubmitButton(session.page);
+    const submit = findSubmitButton(form);
     if (!submit) {
       blocker = 'No submit control was found on the application form';
       break;
@@ -124,9 +156,9 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     });
     if (blocker) break;
 
-    await session.page.waitForTimeout(5000);
+    await form.waitForTimeout(5000);
 
-    const after = await session.page.innerText('body').catch(() => '');
+    const after = await form.innerText('body').catch(() => '');
     if (SUCCESS.test(after)) {
       submitted = true;
       break;
@@ -139,22 +171,22 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
       blocker = 'Indeed asked for a one-time code during the application; that step is left for the candidate';
       break;
     }
-    if (await pageLooksLikeSignIn(session.page)) {
+    if (await pageLooksLikeSignIn(form)) {
       await params.ensureSignedIn();
       await session.pace();
-      await session.goto(detail.apply.href, { auth: true });
+      await session.goto(detail.apply.href ?? '', { auth: true });
       continue;
     }
 
     // Another step: keep going, but only if the form changed.
-    const stillHasForm = (await collectFields(session.page)).length > 0;
+    const stillHasForm = (await collectFields(form)).length > 0;
     if (!stillHasForm) {
       submitted = SUCCESS.test(after);
       break;
     }
   }
 
-  await clearFieldTags(session.page);
+  await clearFieldTags(form);
 
   if (blocker) return { status: 'blocked', reason: blocker, flags };
   if (submitted) {
@@ -362,7 +394,12 @@ function findSubmitButton(page: import('playwright').Page): import('playwright')
 async function pageLooksLikeSignIn(page: import('playwright').Page): Promise<boolean> {
   const text = await page.innerText('body').catch(() => '');
   if (!text) return false;
+
+  // The wall itself: it says so, and it lives on the auth address.
   if (SIGN_IN_WALL.test(text)) return true;
+  if (/\/auth(\?|$|\/)/i.test(page.url())) return true;
+
+  // A password field on the application page means the same thing.
   const hasPassword = await page.locator('input[type="password"]').count().catch(() => 0);
   return hasPassword > 0 && !page.url().includes('account/login');
 }

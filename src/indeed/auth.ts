@@ -30,23 +30,40 @@ export interface AuthStatus {
 const CAPTCHA_PATTERN = /captcha|verify you are human|unusual traffic|checking your browser/i;
 const OTP_PATTERN = /enter the code|verification code|we (have )?sent (you )?(a )?code|one-time code|two-factor/i;
 
-/** Is this page showing a signed-out header? */
+/**
+ * Is this browser signed in to Indeed?
+ *
+ * The sign-in wall has to be recognised properly: Indeed sends it to
+ * `secure.indeed.com/auth`, which has no "Sign in" button at all — it offers
+ * "Continue with Apple", an email field and "Continue". Looking only for a
+ * sign-in link would call that page signed in, and the session would look
+ * fine right up to the point where the application could not be submitted.
+ */
 export async function isSignedIn(session: Session): Promise<boolean> {
-  const signedOut = await session.page
+  const state = await session.page
     .evaluate(() => {
+      const url = location.href;
+      const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ');
+
+      // The account page redirects to the sign-in wall when there is no session.
+      if (/\/auth(\?|$|\/)/i.test(url) || /signin/i.test(url)) return 'wall';
+      if (/create an account or sign in/i.test(text)) return 'wall';
+      if (/ready to take the next step/i.test(text)) return 'wall';
+
       const links = Array.from(document.querySelectorAll('a,button'));
-      return links.some((element) => {
-        const text = (element.textContent ?? '').trim().toLowerCase();
+      const hasSignIn = links.some((element) => {
+        const label = (element.textContent ?? '').trim().toLowerCase();
         const href = element.getAttribute('href') ?? '';
         return (
-          (text === 'sign in' || text === 'log in') &&
-          !/company|employer/i.test(text)
+          (label === 'sign in' || label === 'log in') &&
+          !/company|employer/i.test(label)
         ) || /\/account\/login/.test(href);
       });
+      return hasSignIn ? 'wall' : 'signed-in';
     })
-    .catch(() => false);
+    .catch(() => 'unknown');
 
-  return !signedOut;
+  return state === 'signed-in';
 }
 
 /**

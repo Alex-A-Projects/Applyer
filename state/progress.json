@@ -1267,13 +1267,13 @@
   ],
   "queue": [],
   "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-22T03:07:56.579Z",
+  "lastRunAt": "2026-12-22T03:45:36.357Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-22T03:06:46.505Z",
+    "startedAt": "2026-12-22T03:44:38.732Z",
     "mode": "once",
     "searched": 8,
-    "considered": 1,
-    "skipped": 1,
+    "considered": 0,
+    "skipped": 0,
     "applied": 0,
     "uncertain": 0,
     "blocked": 0,
@@ -1281,6 +1281,6 @@
     "notes": [
       "OPENAI_API_KEY is not set; unanswered questions will be left blank"
     ],
-    "finishedAt": "2026-12-22T03:07:56.579Z"
+    "finishedAt": "2026-12-22T03:45:36.357Z"
   }
 }
