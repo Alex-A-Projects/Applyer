@@ -116,7 +116,16 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   for (let step = 0; step < 8; step += 1) {
     if (await pageLooksLikeSignIn(form)) {
       logger.info('Indeed asked for a sign-in before showing the application form');
-      await params.ensureSignedIn();
+      const signedIn = await params.ensureSignedIn();
+      if (!signedIn) {
+        return {
+          status: 'blocked',
+          reason:
+            'Indeed needs a sign-in before the application form, and the saved session is not signed in. ' +
+            'Capture a fresh session with tools/capture-session.js.',
+          flags,
+        };
+      }
       await session.pace();
       await session.goto(detail.apply.href ?? '', { auth: true });
       continue;

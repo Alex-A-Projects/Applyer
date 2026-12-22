@@ -33,7 +33,10 @@ export async function openListing(
   // open the results and click the listing's own link. That opens the detail
   // panel next to the results.
   await session.pace();
-  await session.goto(buildSearchUrl(card.sourceQuery, searchLocation));
+  // The listing is opened with the saved session, because the application
+  // popup inherits the cookies of the context that opens it. Without them the
+  // popup asks for a sign-in again.
+  await session.goto(buildSearchUrl(card.sourceQuery, searchLocation), { auth: true });
 
   const link = session.page.locator(`div.cardOutline a[data-jk="${card.jobId}"]`).first();
   const hasLink = (await link.count().catch(() => 0)) > 0;
@@ -47,7 +50,7 @@ export async function openListing(
     // The listing was not on the page — open it directly instead.
     logger.debug(`The listing ${card.jobId} was not on the results page; opening it directly`);
     await session.pace();
-    await session.goto(buildListingUrl(card.sourceQuery, searchLocation, card.jobId));
+    await session.goto(buildListingUrl(card.sourceQuery, searchLocation, card.jobId), { auth: true });
   }
 
   const ready = await session.page
