@@ -46,21 +46,39 @@ export class Notifier {
    *
    * @param title the headline, e.g. "Indeed needs you".
    * @param message what happened, and what to do about it.
+   * @param url an address the notification should open, when there is one.
    */
-  async push(title: string, message: string): Promise<void> {
+  async push(title: string, message: string, url?: string): Promise<void> {
     if (!this.url) return;
+
+    const body: Record<string, unknown> = {
+      topic: this.topic(),
+      title: asciiOnly(title),
+      message: asciiOnly(message),
+      tags: ['rotating_light'],
+      priority: 4,
+    };
+
+    if (url) {
+      // The address goes in as a button and as the notification's own click
+      // action. A link written in the message text is only tappable when the
+      // phone app has its message formatting switched on, and these two need
+      // no setting at all.
+      body.click = url;
+      body.actions = [
+        {
+          action: 'view',
+          label: 'Open the challenge',
+          url,
+        },
+      ];
+    }
 
     try {
       const response = await fetch(this.publishUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: this.topic(),
-          title: asciiOnly(title),
-          message: asciiOnly(message),
-          tags: ['rotating_light'],
-          priority: 4,
-        }),
+        body: JSON.stringify(body),
       });
       if (!response.ok) {
         this.logger.warn(`The push notification was refused (${response.status})`);
@@ -99,19 +117,35 @@ export class Notifier {
    * The picture is uploaded to the same endpoint as the message.
    *
    * @param image a PNG of the page.
+   * @param url an address the notification should open, when there is one.
    */
-  async pushWithImage(title: string, message: string, image: Buffer): Promise<void> {
+  async pushWithImage(title: string, message: string, image: Buffer, url?: string): Promise<void> {
     if (!this.url) return;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'image/png',
+      Filename: 'challenge.png',
+      Title: asciiOnly(title),
+      Message: asciiOnly(message),
+    };
+
+    if (url) {
+      // The same button and click action as a plain notification, so the
+      // address is tappable without any setting in the phone app.
+      headers.Click = url;
+      headers.Actions = JSON.stringify([
+        {
+          action: 'view',
+          label: 'Open the listing',
+          url,
+        },
+      ]);
+    }
 
     try {
       const response = await fetch(this.url, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'image/png',
-          'Filename': 'challenge.png',
-          'Title': asciiOnly(title),
-          'Message': asciiOnly(message),
-        },
+        headers,
         body: new Uint8Array(image),
       });
       if (!response.ok) {

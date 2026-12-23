@@ -276,6 +276,7 @@ async function sendChallengePicture(form: import('playwright').Page, params: App
     'Indeed needs you',
     `${detail.title} at ${detail.company}: Indeed asked for a CAPTCHA during the application.\n${detail.url}\nOpen the listing to apply by hand.`,
     picture,
+    detail.url,
   );
 }
 

@@ -253,9 +253,9 @@ export class Session {
     await console.open(page).catch(() => undefined);
 
     void new Notifier(this.config.pushNotifyUrl, this.logger).push(
-      'Indeed needs you - solve it on your phone',
-      `[Open the challenge on your phone](${console.url})\n` +
-        'Tap the check on the live page. The assistant waits for you.',
+      'Indeed needs you',
+      console.url,
+      console.url,
     );
 
     const deadline = Date.now() + this.config.phoneConsoleWaitMs;
