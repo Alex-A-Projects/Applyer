@@ -16,6 +16,7 @@ import type { Browser, BrowserContext, Page } from 'playwright';
 import type { Config } from './config';
 import type { Logger } from './logger';
 import { Notifier } from './notify';
+import type { PhoneConsole } from './remote';
 
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
@@ -235,6 +236,35 @@ export class Session {
     while (Date.now() < deadline) {
       await page.waitForTimeout(2000);
       if (!(await this.isChallenged(page))) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Wait for the candidate to clear a challenge on their phone.
+   *
+   * The page is served by the phone console, so the candidate sees the live
+   * page on their phone and a tap there becomes a click here. The assistant
+   * waits for the challenge to clear, and then carries on.
+   *
+   * @returns true when the challenge cleared.
+   */
+  async waitForChallengeOnPhone(page: Page, console: PhoneConsole): Promise<boolean> {
+    await console.open(page).catch(() => undefined);
+
+    void new Notifier(this.config.pushNotifyUrl, this.logger).push(
+      'Indeed needs you — solve it on your phone',
+      `Open this on your phone and tap the challenge:\n${console.url}\n` +
+        'The assistant waits for you.',
+    );
+
+    const deadline = Date.now() + this.config.phoneConsoleWaitMs;
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(2000);
+      if (!(await this.isChallenged(page))) {
+        this.logger.info('The challenge was cleared from the phone');
+        return true;
+      }
     }
     return false;
   }

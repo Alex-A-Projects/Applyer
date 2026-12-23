@@ -14,6 +14,7 @@
 import type { Session } from '../browser';
 import type { Logger } from '../logger';
 import type { Notifier } from '../notify';
+import type { PhoneConsole } from '../remote';
 import type { JobDetail } from '../types';
 import type { ApprovedAnswers } from '../answers';
 import { resolveByRule } from '../answers';
@@ -25,6 +26,8 @@ export interface ApplyParams {
   logger: Logger;
   /** Used to send the candidate a picture of a challenge. */
   notifier: Notifier;
+  /** The phone console, which serves the challenge page to the candidate. */
+  console: PhoneConsole;
   detail: JobDetail;
   answers: ApprovedAnswers;
   facts: Record<string, string>;
@@ -106,10 +109,10 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
 
   let body = await form.innerText('body').catch(() => '');
   if (CAPTCHA.test(body)) {
-    // A challenge belongs to the candidate. When the browser is on screen the
-    // run waits for the person to clear it and then carries on; a headless
-    // run sends the candidate a picture of it and moves to the next listing.
-    if (!(await session.waitForChallengeToClearOn(form))) {
+    // A challenge belongs to the candidate. The page is served to their phone
+    // so they can see it and tap it, and the assistant waits for the check to
+    // clear before it carries on.
+    if (!(await session.waitForChallengeOnPhone(form, params.console))) {
       await sendChallengePicture(form, params, flags);
       return { status: 'blocked', reason: 'Indeed asked for a CAPTCHA during the application', flags };
     }
@@ -209,9 +212,10 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
       if (submitted) break;
     }
     if (CAPTCHA.test(after)) {
-      // The candidate clears the challenge by hand and the assistant waits for
-      // it; the form is then filled and submitted as usual.
-      if (await session.waitForChallengeToClearOn(form)) {
+      // The candidate clears the challenge by hand on their phone and the
+      // assistant waits for it; the form is then filled and submitted as
+      // usual.
+      if (await session.waitForChallengeOnPhone(form, params.console)) {
         continue;
       }
       await sendChallengePicture(form, params, flags);

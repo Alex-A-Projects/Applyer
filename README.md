@@ -197,6 +197,21 @@ Everything comes from the environment. `.env.example` lists the variables.
 | `HEADLESS` | `true` | Run the browser headless. `false` puts the browser on screen, and the assistant then waits for the candidate to clear a verification. |
 | `BROWSER_CHANNEL` | `chrome` | The browser to use. Falls back to bundled Chromium. |
 | `PUSH_NOTIFY_URL` | — | A push endpoint (an `ntfy` topic URL, for instance). The candidate is notified when a listing is blocked and needs them. Nothing is sent when it is empty. |
+| `PHONE_CONSOLE_PORT` | `8711` | The port the phone console listens on while a challenge is waiting. `0` turns it off. |
+| `PHONE_CONSOLE_WAIT_MS` | `300000` | How long a challenge is waited for before the listing is given up on. |
+
+### The phone console
+
+A challenge belongs to the candidate, but the browser is on the machine running
+the assistant — often not the phone in their hand. So while a challenge is
+waiting, the page is served over the local network: the candidate opens the
+link on their phone, sees the live page, and a tap there becomes a real click
+in that browser. The assistant waits for the check to clear and carries on.
+
+The console needs the phone on the same network as the machine running the
+assistant, and the address in the link is that machine's. It is opened only
+while a challenge is present, and it needs the random token in the address, so
+only the phone that was sent the link can use it.
 
 ---
 

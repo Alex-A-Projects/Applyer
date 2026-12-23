@@ -32,6 +32,7 @@ import { checkApplicationStatus } from './indeed/status';
 import { evaluateListing, evaluateRemote, evaluateTitle } from './filters';
 import { loadResume, type Resume } from './resume';
 import { Notifier } from './notify';
+import { PhoneConsole } from './remote';
 import type { JobCard, JobStatus, ProgressState, RunSummary } from './types';
 
 export interface RunResult {
@@ -66,6 +67,9 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
   const state = new StateStore(config.stateFile);
   const progress: ProgressState = state.load();
   const notifier = new Notifier(config.pushNotifyUrl, logger);
+  // The console serves a challenge page to the candidate's phone. It is opened
+  // only when a challenge actually appears.
+  const phoneConsole = new PhoneConsole({ port: config.phoneConsolePort, logger });
 
   // A caller that keeps the session open — the watch mode — hands one in.
   const ownsSession = !existingSession;
@@ -253,6 +257,7 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
           session,
           logger,
           notifier,
+          console: phoneConsole,
           progress,
           summary,
           config,
@@ -312,6 +317,7 @@ interface HandleParams {
   session: Session;
   logger: Logger;
   notifier: Notifier;
+  console: PhoneConsole;
   progress: ProgressState;
   summary: RunSummary;
   config: Config;
@@ -326,7 +332,7 @@ interface HandleParams {
 
 /** Process one listing from the queue. */
 async function handleCandidate(params: HandleParams): Promise<JobStatus> {
-  const { session, logger, notifier, progress, summary, config, openai, resume, answers, facts, card, searchLocation } = params;
+  const { session, logger, notifier, console, progress, summary, config, openai, resume, answers, facts, card, searchLocation } = params;
 
   const record = (
     status: JobStatus,
@@ -439,6 +445,7 @@ async function handleCandidate(params: HandleParams): Promise<JobStatus> {
     session,
     logger,
     notifier,
+    console,
     detail,
     answers,
     facts,

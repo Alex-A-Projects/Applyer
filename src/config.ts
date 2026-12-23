@@ -45,6 +45,17 @@ export interface Config {
   /** A push endpoint for the moments when the candidate has to step in. */
   pushNotifyUrl: string | null;
 
+  /**
+   * The port the phone console listens on.
+   *
+   * While a challenge is waiting, the page is served here so the candidate can
+   * see it on their phone and tap it. 0 turns the console off.
+   */
+  phoneConsolePort: number;
+
+  /** How long a challenge is waited for, in milliseconds. */
+  phoneConsoleWaitMs: number;
+
   stateFile: string;
   reportsDir: string;
   logsDir: string;
@@ -178,6 +189,9 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
       : path.join(ROOT, 'private', 'application_answers.json'),
 
     pushNotifyUrl: env('PUSH_NOTIFY_URL') ?? null,
+
+    phoneConsolePort: envNumber('PHONE_CONSOLE_PORT', 8711),
+    phoneConsoleWaitMs: envNumber('PHONE_CONSOLE_WAIT_MS', 300000),
 
     stateFile: path.resolve(ROOT, env('STATE_FILE') ?? 'state/progress.json'),
     reportsDir: path.resolve(ROOT, env('REPORTS_DIR') ?? 'reports'),
