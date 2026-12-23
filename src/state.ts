@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type { Logger } from './logger';
 import type { JobRecord, JobStatus, ProgressState, QueuedCandidate, RunSummary } from './types';
 
 const SCHEMA_VERSION = 1;
@@ -34,16 +35,46 @@ export function emptyState(): ProgressState {
 }
 
 export class StateStore {
-  constructor(private readonly file: string) {}
+  constructor(
+    private readonly file: string,
+    /**
+     * A second copy of the checkpoint.
+     *
+     * The committed checkpoint and the cached one can be from different runs:
+     * the cache is written at the end of a run and the commit at the same
+     * moment, and either can fail on its own. Keeping a second copy means
+     * the newer of the two is always available, so the progress never moves
+     * backwards.
+     */
+    private readonly backupFile?: string | null,
+    private readonly logger?: Logger,
+  ) {}
 
   load(): ProgressState {
-    if (!fs.existsSync(this.file)) return emptyState();
+    const primary = this.read(this.file) ?? emptyState();
+    if (!this.backupFile) return primary;
+
+    const backup = this.read(this.backupFile);
+    if (!backup) return primary;
+
+    const merged = mergeStates(primary, backup);
+    this.logger?.info(
+      `Two checkpoints were read: the committed one and the cached one. ` +
+        `The newer was kept (${Object.keys(merged.processed).length} listings known).`,
+    );
+    return merged;
+  }
+
+  /** Read one checkpoint. A missing or unreadable file yields nothing. */
+  private read(file: string): ProgressState | null {
+    if (!fs.existsSync(file)) return null;
     try {
-      const raw = fs.readFileSync(this.file, 'utf8');
+      const raw = fs.readFileSync(file, 'utf8');
       const parsed = JSON.parse(raw) as Partial<ProgressState>;
-      if (!parsed || typeof parsed !== 'object') return emptyState();
+      if (!parsed || typeof parsed !== 'object') return null;
       const state = emptyState();
       state.schemaVersion = parsed.schemaVersion ?? SCHEMA_VERSION;
+      state.savedAt = parsed.savedAt;
       state.lastRunId = parsed.lastRunId;
       state.lastRunAt = parsed.lastRunAt;
       state.lastRunSummary = parsed.lastRunSummary;
@@ -55,25 +86,80 @@ export class StateStore {
     } catch (error) {
       // A corrupt checkpoint must never stop a scheduled run: keep a copy for
       // inspection and start clean rather than crash-loop every 5 minutes.
-      const backup = `${this.file}.corrupt-${Date.now()}`;
+      const backup = `${file}.corrupt-${Date.now()}`;
       try {
-        fs.renameSync(this.file, backup);
+        fs.renameSync(file, backup);
       } catch {
         /* best effort */
       }
       void error;
-      return emptyState();
+      return null;
     }
   }
 
   /** Atomic write: temp file first, then rename over the target. */
   save(state: ProgressState): void {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    state.savedAt = new Date().toISOString();
     const trimmed = trim(state);
-    const temp = `${this.file}.tmp`;
-    fs.writeFileSync(temp, `${JSON.stringify(trimmed, null, 2)}\n`, 'utf8');
-    fs.renameSync(temp, this.file);
+    this.write(this.file, trimmed);
+    if (this.backupFile) this.write(this.backupFile, trimmed);
   }
+
+  private write(file: string, state: ProgressState): void {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const temp = `${file}.tmp`;
+    fs.writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+    fs.renameSync(temp, file);
+  }
+}
+
+/**
+ * Combine two checkpoints without letting the older one erase the newer.
+ *
+ * The committed checkpoint and the cached one can be from different runs: the
+ * cache is written at the end of a run and the commit at the same moment, and
+ * either can fail on its own. The newer copy holds the work, and a listing
+ * only the older copy knows about is kept — so the progress never moves
+ * backwards and no listing is applied to twice.
+ */
+export function mergeStates(first: ProgressState, second: ProgressState): ProgressState {
+  const newer = stamp(first) >= stamp(second) ? first : second;
+  const older = newer === first ? second : first;
+
+  const merged: ProgressState = { ...newer, processed: { ...newer.processed } };
+
+  // A listing only the older copy knows about was still handled, so it is
+  // kept. Otherwise it would be handled a second time.
+  for (const [jobId, record] of Object.entries(older.processed)) {
+    if (!merged.processed[jobId]) merged.processed[jobId] = record;
+  }
+
+  // A queued listing that is known to have been handled is dropped: putting
+  // it back would apply to it a second time.
+  merged.queue = merged.queue.filter(
+    (candidate) => !isSettled(merged.processed[candidate.jobId]),
+  );
+
+  return merged;
+}
+
+/**
+ * Has this listing been dealt with?
+ *
+ * A listing that failed is retried until it has used up its attempts, so it
+ * is not settled. This mirrors the rule in `isProcessed`.
+ */
+function isSettled(record: JobRecord | undefined): boolean {
+  if (!record) return false;
+  if (record.status === 'failed' && record.attempts < MAX_ATTEMPTS) return false;
+  return true;
+}
+
+/** How far a checkpoint reflects work. Older files carry no stamp of their own. */
+function stamp(state: ProgressState): string {
+  const saved = state.savedAt ?? '';
+  const ran = state.lastRunAt ?? '';
+  return saved > ran ? saved : ran;
 }
 
 function trim(state: ProgressState): ProgressState {

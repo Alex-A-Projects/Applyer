@@ -111,6 +111,14 @@ export interface RunSummary {
 /** The durable state file. This is what makes a scheduled run resumable. */
 export interface ProgressState {
   schemaVersion: number;
+  /**
+   * When the file was last written.
+   *
+   * It tells two checkpoints apart when they are compared: the committed one
+   * and the cached one can be from different runs, and the newer of the two
+   * is the one that holds the work.
+   */
+  savedAt?: string;
   lastRunId?: string;
   lastRunAt?: string;
   lastRunSummary?: RunSummary;

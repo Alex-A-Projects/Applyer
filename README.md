@@ -145,7 +145,7 @@ After that the schedule runs on its own. Nothing starts it by hand.
 | Trigger | `schedule` every five minutes, and nothing else | The only trigger. There is no manual button, no approval step and no notification. |
 | Concurrency | group `indeed-applier`, `cancel-in-progress: false` | Two runs never overlap. A run that is already going is allowed to finish; the next scheduled run waits behind it. |
 | Timeout | 50 minutes | A stuck run is killed instead of blocking every later run. |
-| State | `state/progress.json`, kept in the Actions cache **and** committed back to the repository | The cache carries it between runs; the commit makes it visible in the repository and survives a cache eviction. The file holds job IDs, listing URLs, statuses and decisions — never the API key, the résumé or the answers. |
+| State | `state/progress.json`, committed back to the repository, with a second copy in the Actions cache | The commit makes the checkpoint visible in the repository and survives a cache eviction; the cached copy is the fallback for when the commit is refused. The two are merged on every run, so a stale cache can never roll the progress back. The file holds job IDs, listing URLs, statuses and decisions — never the API key, the résumé or the answers. |
 | Session | `runtime/`, kept in the Actions cache | Keeps the Indeed sign-in alive between runs, so the assistant does not log in every five minutes. Remove the two cache steps if you would rather sign in each time. |
 | Uncertain submissions | Checked against Indeed's applications list before any retry | A submission whose outcome was never confirmed is verified first, so nothing is submitted twice. |
 | Back-off | The pacing doubles while Indeed is refusing runs | A shared runner address can be turned away. The assistant slows itself down instead of knocking, and speeds up again as soon as a run gets through. |
@@ -189,6 +189,7 @@ Everything comes from the environment. `.env.example` lists the variables.
 | `RESUME_PATH` | `private/Alexander Anderson.pdf` | Where the résumé is read from. |
 | `RESUME_PDF_BASE64` / `RESUME_PDF_BASE64_PART_1…N` / `RESUME_PDF_URL` | — | Alternative sources for the résumé. |
 | `STATE_FILE` | `state/progress.json` | The checkpoint. |
+| `STATE_BACKUP_FILE` | — | A second copy of the checkpoint, kept beside the first one. Where it is set, the two copies are merged on load and the newer one wins. |
 | `SEARCH_QUERIES` | the target titles | The title queries, comma separated. |
 | `SEARCH_LOCATIONS` | `United States` | The location filters. |
 | `MAX_JOBS_PER_RUN` | `8` | How many listings one run handles. |
@@ -236,6 +237,7 @@ src/
     status.ts       checking whether a submission landed
 Sources/            the documented shape of the answers file
 state/progress.json the checkpoint — committed, no personal data
+checkpoint/         the second copy of the checkpoint — kept in the cache
 private/            the résumé and the answers — never committed
 reports/            one report per run — job decisions only
 logs/               one log per run — secrets and answers are scrubbed

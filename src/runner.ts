@@ -64,7 +64,7 @@ export async function run(config: Config, existingSession?: Session): Promise<Ru
     notes: [],
   };
 
-  const state = new StateStore(config.stateFile);
+  const state = new StateStore(config.stateFile, config.stateBackupFile, logger);
   const progress: ProgressState = state.load();
   const notifier = new Notifier(config.pushNotifyUrl, logger);
   // The console serves a challenge page to the candidate's phone. It is opened

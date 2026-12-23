@@ -7,6 +7,10 @@ logs/
 reports/
 runtime/
 
+# The second copy of the checkpoint, kept in the Actions cache beside the
+# committed one. It is a copy, so it never belongs in the repository.
+checkpoint/
+
 # Private inputs — the résumé, the supplied answers, and session material.
 # These must never enter a commit.
 private/

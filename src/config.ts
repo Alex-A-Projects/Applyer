@@ -57,6 +57,14 @@ export interface Config {
   phoneConsoleWaitMs: number;
 
   stateFile: string;
+  /**
+   * A second copy of the checkpoint.
+   *
+   * The committed checkpoint and the cached one can be from different runs.
+   * Keeping a second copy lets the newer of the two win, so a stale cache
+   * can never roll the progress back.
+   */
+  stateBackupFile: string | null;
   reportsDir: string;
   logsDir: string;
   runtimeDir: string;
@@ -194,6 +202,9 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
     phoneConsoleWaitMs: envNumber('PHONE_CONSOLE_WAIT_MS', 300000),
 
     stateFile: path.resolve(ROOT, env('STATE_FILE') ?? 'state/progress.json'),
+    stateBackupFile: env('STATE_BACKUP_FILE')
+      ? path.resolve(ROOT, env('STATE_BACKUP_FILE') as string)
+      : null,
     reportsDir: path.resolve(ROOT, env('REPORTS_DIR') ?? 'reports'),
     logsDir: path.resolve(ROOT, env('LOGS_DIR') ?? 'logs'),
     runtimeDir: path.resolve(ROOT, env('RUNTIME_DIR') ?? 'runtime'),
