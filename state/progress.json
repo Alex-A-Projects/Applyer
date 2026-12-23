@@ -856,11 +856,12 @@
       "url": "https://www.indeed.com/viewjob?jk=02a3bbde1ddb9964",
       "title": "Technical Support Consultant Analyst (Remote - PST Working Hours)",
       "company": "Huron Consulting Services LLC",
-      "status": "uncertain",
-      "reason": "The form was filled but the outcome could not be confirmed; it will be checked before any retry",
+      "status": "failed",
+      "reason": "Indeed’s applications list does not show it, so the submission did not land",
+      "skipCode": "not-submitted",
       "firstSeenAt": "2026-12-22T20:04:00.678Z",
-      "lastSeenAt": "2026-12-22T20:04:00.678Z",
-      "attempts": 1
+      "lastSeenAt": "2026-12-23T10:41:09.177Z",
+      "attempts": 2
     },
     "6186a0203f2a90e8": {
       "jobId": "6186a0203f2a90e8",
@@ -989,19 +990,28 @@
       "attempts": 0
     }
   ],
-  "consecutiveBlocks": 0,
-  "lastRunAt": "2026-12-22T20:04:17.959Z",
+  "consecutiveBlocks": 1,
+  "savedAt": "2026-12-23T10:54:12.292Z",
+  "lastRunAt": "2026-12-23T10:54:12.292Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-22T19:59:00.245Z",
+    "startedAt": "2026-12-23T10:40:45.063Z",
     "mode": "once",
-    "searched": 92,
-    "considered": 2,
-    "skipped": 3,
+    "searched": 0,
+    "considered": 0,
+    "skipped": 0,
     "applied": 0,
-    "uncertain": 1,
+    "uncertain": 0,
     "blocked": 0,
-    "failed": 0,
-    "notes": [],
-    "finishedAt": "2026-12-22T20:04:17.959Z"
+    "failed": 1,
+    "notes": [
+      "Indeed refused the search for \"application support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused the search for \"application support analyst\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused the search for \"software support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused the search for \"technical support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused the search for \"it support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused the search for \"business systems support analyst\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
+      "Indeed refused every search, so this pass found nothing"
+    ],
+    "finishedAt": "2026-12-23T10:54:12.292Z"
   }
 }
