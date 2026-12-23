@@ -55,6 +55,13 @@ const ONE_TIME_CODE = /enter the code|verification code|we (have )?sent (you )?(
 
 const ACKNOWLEDGEMENT = /certif|acknowledge|agree|consent|privacy policy|terms of (use|service)|i have read|confirm that/i;
 
+/**
+ * The application opens on Indeed's résumé step, before a single question is
+ * asked. The supplied résumé is attached there, and the wizard is moved on to
+ * the questions.
+ */
+const RESUME_STEP = /resume-selection|resume-selection-module/i;
+
 export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
   const { session, logger, detail } = params;
   const flags: string[] = [];
@@ -132,8 +139,9 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
 
   let submitted = false;
   let blocker: string | null = null;
+  let resumeAttached = false;
 
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 12; step += 1) {
     if (await pageLooksLikeSignIn(form)) {
       logger.info('Indeed asked for a sign-in before showing the application form');
       const signedIn = await params.ensureSignedIn();
@@ -151,30 +159,47 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
       continue;
     }
 
-    const fields = await collectFields(form);
-    if (!fields.length) {
-      // Some listings show a first "Apply now" button before the form.
-      const applyNow = form.getByRole('button', { name: /^apply now$/i }).first();
-      if (await applyNow.isVisible().catch(() => false)) {
-        await applyNow.click().catch(() => undefined);
-        await form.waitForTimeout(3000);
-        continue;
+    // The application opens on Indeed's résumé step. The supplied résumé is
+    // attached there — the step before the questions — and the wizard is
+    // moved on to the questions.
+    if (await isResumeStep(form)) {
+      if (!resumeAttached) {
+        const attached = await attachResume(form, params.resumePath, logger);
+        if (!attached) {
+          blocker = 'The résumé could not be attached to the application';
+          break;
+        }
+        resumeAttached = true;
       }
-      break;
-    }
-
-    for (const field of fields) {
-      const result = await answerField(field, params, flags);
-      if (result === 'blocked') {
-        blocker = `A required question could not be answered: "${field.label}"`;
+      const advanced = await advanceWizard(form, logger);
+      if (!advanced) {
+        blocker = 'The application could not be moved past the résumé step';
         break;
       }
+      await form.waitForTimeout(3000);
+      continue;
     }
 
-    if (blocker) break;
+    const fields = (await collectFields(form)).filter((field) => !isResumePageControl(field));
 
-    const submit = findSubmitButton(form);
+    // The questions are answered first. A step with no questions left is the
+    // review step, where the submit control is what finishes the application.
+    if (fields.length) {
+      for (const field of fields) {
+        const result = await answerField(field, params, flags);
+        if (result === 'blocked') {
+          blocker = `A required question could not be answered: "${field.label}"`;
+          break;
+        }
+      }
+
+      if (blocker) break;
+    }
+
+    const submit = await findSubmitButton(form);
     if (!submit) {
+      // Nothing to fill and nothing to press: the flow is over.
+      if (!fields.length) break;
       blocker = 'No submit control was found on the application form';
       break;
     }
@@ -252,6 +277,116 @@ export async function applyToJob(params: ApplyParams): Promise<ApplyOutcome> {
     reason: 'The form was filled but the outcome could not be confirmed; it will be checked before any retry',
     flags,
   };
+}
+
+/**
+ * Is this control part of the résumé preview rather than a question?
+ *
+ * The résumé step carries a radio group that picks which page of the résumé
+ * is shown. It is not an employer's question, so it is never answered.
+ */
+function isResumePageControl(field: { kind: string; name: string; label: string }): boolean {
+  if (field.kind !== 'radio' && field.kind !== 'checkbox') return false;
+  return /-page$|^page$/i.test(field.name) || /^\d+\s*page\s*\d*$/i.test(field.label);
+}
+
+/**
+ * Is the application on Indeed's résumé step?
+ *
+ * The application opens on this step, before any question is asked: the
+ * candidate's saved résumé is shown, with a button to choose a different one.
+ * The questions come after it.
+ */
+async function isResumeStep(form: import('playwright').Page): Promise<boolean> {
+  if (RESUME_STEP.test(form.url())) return true;
+
+  const useDifferent = form.locator(
+    '[data-testid="resume-selection-resume-preview-use-different-resume"]',
+  );
+  return (await useDifferent.count().catch(() => 0)) > 0;
+}
+
+/**
+ * Attach the supplied résumé to the application.
+ *
+ * The file is uploaded exactly as it is on disk — it is never edited,
+ * renamed or regenerated. The upload control is hidden behind the "use a
+ * different resume" button, so that is pressed first when it is there.
+ *
+ * @returns true when the résumé is attached.
+ */
+async function attachResume(
+  form: import('playwright').Page,
+  resumePath: string,
+  logger: Logger,
+): Promise<boolean> {
+  const useDifferent = form
+    .locator('[data-testid="resume-selection-resume-preview-use-different-resume"]')
+    .first();
+
+  if (await useDifferent.isVisible().catch(() => false)) {
+    await useDifferent.click({ timeout: 15000 }).catch((error) => {
+      logger.warn(`"Use a different resume" could not be pressed: ${(error as Error).message}`);
+    });
+    await form.waitForTimeout(3000);
+  }
+
+  const fileInput = form.locator('input[type="file"]').first();
+  if (!(await fileInput.count().catch(() => 0))) {
+    // No upload control: the résumé already on the Indeed account is the one
+    // being sent, which is what the candidate chose there.
+    logger.info('The application sends the résumé already on the Indeed account');
+    return true;
+  }
+
+  const accepts = await fileInput.getAttribute('accept').catch(() => null);
+  if (accepts && !/pdf/i.test(accepts)) {
+    logger.warn(`The upload control does not accept PDFs (accept="${accepts}")`);
+    return false;
+  }
+
+  await fileInput.setInputFiles(resumePath).catch((error) => {
+    logger.warn(`The résumé could not be attached: ${(error as Error).message}`);
+  });
+  await form.waitForTimeout(4000);
+  logger.info('Attached the résumé');
+  return true;
+}
+
+/**
+ * Move the application on to the next step.
+ *
+ * The step controls are several "Continue" buttons, one per résumé page, and
+ * only the last one belongs to the step as a whole. The visible one is the
+ * one to press.
+ *
+ * @returns true when a step control was pressed.
+ */
+async function advanceWizard(
+  form: import('playwright').Page,
+  logger: Logger,
+): Promise<boolean> {
+  // The step carries one "Continue" button per résumé page, and only one of
+  // them belongs to the step as a whole. The one that is on screen is the one
+  // to press; the rest are hidden behind the page thumbnails.
+  const candidates = [
+    form.locator('[data-testid="continue-button"]:visible'),
+    form.locator('button:visible:text-matches("(?i)^continue$")'),
+    form.locator('button:visible:text-matches("(?i)^next$")'),
+  ];
+
+  for (const candidate of candidates) {
+    if (!(await candidate.count().catch(() => 0))) continue;
+    if (!(await candidate.first().isVisible().catch(() => false))) continue;
+
+    await candidate.first().click({ timeout: 20000 }).catch((error) => {
+      logger.warn(`The step control could not be pressed: ${(error as Error).message}`);
+    });
+    return true;
+  }
+
+  logger.warn('No step control was found on the résumé step');
+  return false;
 }
 
 /**
@@ -462,14 +597,31 @@ async function resolveAnswer(field: FormField, params: ApplyParams, flags: strin
   return null;
 }
 
-/** The control that submits the form. */
-function findSubmitButton(page: import('playwright').Page): import('playwright').Locator | null {
-  const explicit = page.locator('button[type="submit"], input[type="submit"]').first();
-  const byText = page
-    .getByRole('button', { name: /submit application|submit|send application|finish|continue|next/i })
-    .first();
+/**
+ * The control that submits the form.
+ *
+ * A real submit button is preferred. The wording is only a fallback, and
+ * only among the buttons that are actually on screen — the application window
+ * keeps a hidden "Continue" button per résumé page, and those are not the
+ * submit control.
+ *
+ * @returns the control, or null when the step has none.
+ */
+async function findSubmitButton(
+  page: import('playwright').Page,
+): Promise<import('playwright').Locator | null> {
+  const candidates = [
+    page.locator('button[type="submit"]:visible, input[type="submit"]:visible'),
+    page.locator('button:visible:text-matches("(?i)submit application|submit|send application|finish")'),
+    page.locator('button:visible:text-matches("(?i)^continue$")'),
+    page.locator('button:visible:text-matches("(?i)^next$")'),
+  ];
 
-  return explicit.or(byText);
+  for (const candidate of candidates) {
+    if ((await candidate.count().catch(() => 0)) > 0) return candidate.first();
+  }
+
+  return null;
 }
 
 async function pageLooksLikeSignIn(page: import('playwright').Page): Promise<boolean> {

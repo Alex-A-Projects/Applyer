@@ -121,17 +121,39 @@ export class StateStore {
  * either can fail on its own. The newer copy holds the work, and a listing
  * only the older copy knows about is kept — so the progress never moves
  * backwards and no listing is applied to twice.
+ *
+ * Each listing is merged on its own terms, not as part of a whole file. A file
+ * that was saved most recently is not necessarily the one that saw a given
+ * listing most recently: a local run can decide about a listing after the
+ * committed copy was written, and that decision has to survive. So the copy
+ * that saw a listing last is the one whose record is kept.
  */
 export function mergeStates(first: ProgressState, second: ProgressState): ProgressState {
   const newer = stamp(first) >= stamp(second) ? first : second;
   const older = newer === first ? second : first;
 
-  const merged: ProgressState = { ...newer, processed: { ...newer.processed } };
+  const merged: ProgressState = {
+    ...newer,
+    processed: {},
+    // Every address either copy has seen is kept, so a listing is never
+    // mistaken for a new one just because the copy that saw it was written
+    // before the other one.
+    seenUrls: Array.from(new Set([...newer.seenUrls, ...older.seenUrls])),
+  };
 
-  // A listing only the older copy knows about was still handled, so it is
-  // kept. Otherwise it would be handled a second time.
+  for (const [jobId, record] of Object.entries(newer.processed)) {
+    merged.processed[jobId] = record;
+  }
+
+  // A listing the older copy also knows about is merged rather than replaced:
+  // the copy that saw it last decides, and the attempt count never drops.
   for (const [jobId, record] of Object.entries(older.processed)) {
-    if (!merged.processed[jobId]) merged.processed[jobId] = record;
+    const existing = merged.processed[jobId];
+    if (!existing) {
+      merged.processed[jobId] = record;
+      continue;
+    }
+    merged.processed[jobId] = mergeRecord(existing, record);
   }
 
   // A queued listing that is known to have been handled is dropped: putting
@@ -141,6 +163,26 @@ export function mergeStates(first: ProgressState, second: ProgressState): Progre
   );
 
   return merged;
+}
+
+/**
+ * Merge the two records of one listing.
+ *
+ * The copy that saw the listing last is the one that describes it. The
+ * attempt count is the highest of the two: it only ever goes up, and a count
+ * that dropped would make a handled listing look retryable again.
+ */
+function mergeRecord(first: JobRecord, second: JobRecord): JobRecord {
+  const latest = (second.lastSeenAt ?? '') > (first.lastSeenAt ?? '') ? second : first;
+  const earliest = latest === first ? second : first;
+
+  return {
+    ...latest,
+    firstSeenAt: (earliest.firstSeenAt ?? '') < (latest.firstSeenAt ?? '')
+      ? earliest.firstSeenAt
+      : latest.firstSeenAt,
+    attempts: Math.max(first.attempts ?? 0, second.attempts ?? 0),
+  };
 }
 
 /**

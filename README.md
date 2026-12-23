@@ -6,7 +6,7 @@ through the native **Apply with Indeed** button — then records what it did so
 the next run picks up where it left off.
 
 It is built to run unattended: a GitHub Actions workflow runs the whole
-framework every five minutes, around the clock, whether or not your computer
+framework every half hour, around the clock, whether or not your computer
 is on.
 
 ---
@@ -47,6 +47,22 @@ labels "last 24 hours") as the posting-age signal, and additionally enforces
 any age text the listing does print: if a listing says "3 days ago", it is
 skipped even though the filter returned it. An alert email's timestamp is
 never used.
+
+### The application itself
+
+The application opens in a popup on Indeed and runs as a wizard:
+
+1. **The résumé step.** The résumé already on the account is shown, and the
+   supplied file is attached to it — unchanged, never edited, renamed or
+   regenerated. The radio buttons that pick which page of the résumé to show
+   are part of this step, not questions, and are left alone.
+2. **The questions.** The employer's questions are answered as described
+   below.
+3. **The review step.** The answers are shown for checking, and the submit
+   control is pressed. A confirmation that the application went through is
+   read from the page; when it cannot be read, the outcome stays unconfirmed
+   and is checked against Indeed's applications list before anything is
+   retried.
 
 ### Answering the employer's questions
 
@@ -129,7 +145,7 @@ The workflow has to be on the default branch for the schedule to exist.
 cd /Users/alex/Applyer
 git init -b main          # only if this directory is not a repository yet
 git add -A
-git commit -m "feat: Indeed application assistant with a five-minute schedule"
+git commit -m "feat: Indeed application assistant with a half-hourly schedule"
 git remote add origin <your-repository-url>
 git push -u origin main
 ```
@@ -142,11 +158,11 @@ After that the schedule runs on its own. Nothing starts it by hand.
 
 | Setting | Value | Why |
 |---|---|---|
-| Trigger | `schedule` every five minutes, and nothing else | The only trigger. There is no manual button, no approval step and no notification. |
+| Trigger | `schedule` every half hour, and nothing else | The only trigger. There is no manual button, no approval step and no notification. |
 | Concurrency | group `indeed-applier`, `cancel-in-progress: false` | Two runs never overlap. A run that is already going is allowed to finish; the next scheduled run waits behind it. |
 | Timeout | 50 minutes | A stuck run is killed instead of blocking every later run. |
 | State | `state/progress.json`, committed back to the repository, with a second copy in the Actions cache | The commit makes the checkpoint visible in the repository and survives a cache eviction; the cached copy is the fallback for when the commit is refused. The two are merged on every run, so a stale cache can never roll the progress back. The file holds job IDs, listing URLs, statuses and decisions — never the API key, the résumé or the answers. |
-| Session | `runtime/`, kept in the Actions cache | Keeps the Indeed sign-in alive between runs, so the assistant does not log in every five minutes. Remove the two cache steps if you would rather sign in each time. |
+| Session | `runtime/`, kept in the Actions cache | Keeps the Indeed sign-in alive between runs, so the assistant does not log in every half hour. Remove the two cache steps if you would rather sign in each time. |
 | Uncertain submissions | Checked against Indeed's applications list before any retry | A submission whose outcome was never confirmed is verified first, so nothing is submitted twice. |
 | Back-off | The pacing doubles while Indeed is refusing runs | A shared runner address can be turned away. The assistant slows itself down instead of knocking, and speeds up again as soon as a run gets through. |
 
