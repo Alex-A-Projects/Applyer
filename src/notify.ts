@@ -51,10 +51,16 @@ export class Notifier {
     if (!this.url) return;
 
     try {
-      const response = await fetch(this.url, {
+      const response = await fetch(this.publishUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, message, tags: ['rotating_light'], priority: 4 }),
+        body: JSON.stringify({
+          topic: this.topic(),
+          title: asciiOnly(title),
+          message: asciiOnly(message),
+          tags: ['rotating_light'],
+          priority: 4,
+        }),
       });
       if (!response.ok) {
         this.logger.warn(`The push notification was refused (${response.status})`);
@@ -64,6 +70,25 @@ export class Notifier {
     } catch (error) {
       this.logger.warn(`The push notification could not be sent: ${(error as Error).message}`);
     }
+  }
+
+  /**
+   * The address a message is published to.
+   *
+   * The push service only reads a JSON body when it is posted to the root of
+   * the server with the topic named inside it. Posting JSON to the topic's own
+   * address stores the raw JSON as the message, which is what stops the phone
+   * from showing a tappable link.
+   */
+  private publishUrl(): string {
+    const url = new URL(this.url as string);
+    return `${url.protocol}//${url.host}/`;
+  }
+
+  /** The topic the messages belong to. */
+  private topic(): string {
+    const url = new URL(this.url as string);
+    return url.pathname.replace(/^\/+/, '').split('/')[0];
   }
 
   /**
