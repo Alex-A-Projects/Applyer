@@ -1458,10 +1458,10 @@
     }
   ],
   "consecutiveBlocks": 1,
-  "savedAt": "2026-12-23T20:48:00.441Z",
-  "lastRunAt": "2026-12-23T20:48:00.441Z",
+  "savedAt": "2026-12-24T01:23:18.465Z",
+  "lastRunAt": "2026-12-24T01:23:18.465Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-23T20:34:39.656Z",
+    "startedAt": "2026-12-24T01:20:56.652Z",
     "mode": "once",
     "searched": 0,
     "considered": 0,
@@ -1471,14 +1471,8 @@
     "blocked": 0,
     "failed": 0,
     "notes": [
-      "Indeed refused the search for \"application support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused the search for \"application support analyst\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused the search for \"software support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused the search for \"technical support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused the search for \"it support specialist\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused the search for \"business systems support analyst\": Indeed refused https://www.indeed.com/jobs?q=%E2%80%A6&l=%E2%80%A6&fromage=%E2%80%A6&sc=%E2%80%A6 after 4 attempts",
-      "Indeed refused every search, so this pass found nothing"
+      "The run stopped: Indeed refused https://www.indeed.com/myjobs after 4 attempts"
     ],
-    "finishedAt": "2026-12-23T20:48:00.441Z"
+    "finishedAt": "2026-12-24T01:23:18.465Z"
   }
 }
