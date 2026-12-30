@@ -1458,10 +1458,10 @@
     }
   ],
   "consecutiveBlocks": 2,
-  "savedAt": "2026-12-29T20:27:21.358Z",
-  "lastRunAt": "2026-12-29T20:27:21.358Z",
+  "savedAt": "2026-12-30T01:33:58.890Z",
+  "lastRunAt": "2026-12-30T01:33:58.890Z",
   "lastRunSummary": {
-    "startedAt": "2026-12-29T20:24:34.221Z",
+    "startedAt": "2026-12-30T01:31:09.513Z",
     "mode": "once",
     "searched": 0,
     "considered": 0,
@@ -1473,6 +1473,6 @@
     "notes": [
       "The run stopped: Indeed refused https://www.indeed.com/myjobs after 4 attempts"
     ],
-    "finishedAt": "2026-12-29T20:27:21.358Z"
+    "finishedAt": "2026-12-30T01:33:58.890Z"
   }
 }
